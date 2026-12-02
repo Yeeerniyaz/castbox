@@ -258,9 +258,10 @@ class _PeerCardState extends State<_PeerCard>
             width: isPortrait ? 44 : 38,
             height: isPortrait ? 44 : 38,
             decoration: BoxDecoration(
-              color: platColor.withOpacity(isDark ? 0.16 : 0.12),
+              color: platColor.withOpacity(isDark ? 0.22 : 0.85),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: platColor.withOpacity(0.32)),
+              border: Border.all(
+                  color: platColor.withOpacity(isDark ? 0.38 : 0.95)),
             ),
             alignment: Alignment.center,
             child: Stack(
@@ -430,9 +431,10 @@ class _PeerCardState extends State<_PeerCard>
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: platColor.withOpacity(isDark ? 0.16 : 0.12),
+                      color: platColor.withOpacity(isDark ? 0.22 : 0.85),
                       borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: platColor.withOpacity(0.32)),
+                      border: Border.all(
+                          color: platColor.withOpacity(isDark ? 0.38 : 0.95)),
                     ),
                     alignment: Alignment.center,
                     child: getPlatformImage(peer.platform, size: 20),

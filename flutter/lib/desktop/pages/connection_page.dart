@@ -820,7 +820,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                       child: _buildModeChip(
                         context: context,
                         icon: Icons.verified_user_outlined,
-                        label: 'По запросу',
+                        label: 'Запрос',
                         onTap: () async {
                           _menuOpen.value = true;
                           await mod_menu

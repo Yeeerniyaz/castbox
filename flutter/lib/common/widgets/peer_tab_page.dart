@@ -243,9 +243,10 @@ class _PeerTabPageState extends State<PeerTabPage>
         final selected = model.currentTab == t;
         final hover = false.obs;
         return Obx(() {
+          final isHover = hover.value;
           final bgColor = selected
               ? MyTheme.accent
-              : hover.value
+              : isHover
                   ? (isDark
                       ? const Color(0xFF1B253D)
                       : const Color(0xFFE5EAF8))
@@ -323,9 +324,10 @@ class _PeerTabPageState extends State<PeerTabPage>
               key: ValueKey(t),
               index: counter,
               child: Obx(() {
+                final isHover = hover.value;
                 final bgColor = selected
                     ? MyTheme.accent
-                    : hover.value
+                    : isHover
                         ? (isDark
                             ? const Color(0xFF1B253D)
                             : const Color(0xFFE5EAF8))
