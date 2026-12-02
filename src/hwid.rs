@@ -31,6 +31,10 @@ struct LocalBanCache {
     permanent: bool,
     banned_until: Option<String>,
     reason: String,
+    #[serde(default)]
+    dialog_title: Option<String>,
+    #[serde(default)]
+    dialog_message: Option<String>,
 }
 
 lazy_static::lazy_static! {
@@ -418,7 +422,6 @@ fn load_active_ban_cache() -> Option<LocalBanCache> {
     None
 }
 
-#[cfg(target_os = "windows")]
 fn is_background_or_service_process() -> bool {
     std::env::args().any(|a| {
         matches!(
@@ -447,12 +450,76 @@ fn should_skip_startup_check() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn show_ban_dialog_windows(msg: &str) {
-    if is_background_or_service_process() {
-        return;
+fn should_show_service_popup_now() -> bool {
+    let ts_path = Config::path(".cbx_wts_ts");
+    let now = chrono::Utc::now().timestamp();
+    if let Ok(raw) = fs::read_to_string(&ts_path) {
+        if let Ok(prev) = raw.trim().parse::<i64>() {
+            if now - prev < 600 {
+                return false;
+            }
+        }
     }
+    if let Some(parent) = ts_path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let _ = fs::write(&ts_path, now.to_string());
+    true
+}
+
+#[cfg(target_os = "windows")]
+fn show_dialog_windows(title: &str, msg: &str, is_error: bool) {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
+
+    // MB_OK (0x0) | MB_TOPMOST (0x40000) | (MB_ICONERROR 0x10 or MB_ICONINFORMATION 0x40)
+    let style: u32 = if is_error { 0x0004_0010 } else { 0x0004_0040 };
+
+    if is_background_or_service_process() {
+        if !is_error || !should_show_service_popup_now() {
+            return;
+        }
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn WTSGetActiveConsoleSessionId() -> u32;
+        }
+        #[link(name = "wtsapi32")]
+        extern "system" {
+            fn WTSSendMessageW(
+                h_server: *mut std::ffi::c_void,
+                session_id: u32,
+                p_title: *const u16,
+                title_length: u32,
+                p_message: *const u16,
+                message_length: u32,
+                style: u32,
+                timeout: u32,
+                p_response: *mut u32,
+                b_wait: i32,
+            ) -> i32;
+        }
+        let sid = unsafe { WTSGetActiveConsoleSessionId() };
+        if sid != 0xFFFF_FFFF {
+            let t_wide: Vec<u16> = OsStr::new(title).encode_wide().collect();
+            let b_wide: Vec<u16> = OsStr::new(msg).encode_wide().collect();
+            let mut resp: u32 = 0;
+            unsafe {
+                WTSSendMessageW(
+                    std::ptr::null_mut(),
+                    sid,
+                    t_wide.as_ptr(),
+                    (t_wide.len() * 2) as u32,
+                    b_wide.as_ptr(),
+                    (b_wide.len() * 2) as u32,
+                    style,
+                    60,
+                    &mut resp,
+                    0,
+                );
+            }
+        }
+        return;
+    }
 
     #[link(name = "user32")]
     extern "system" {
@@ -464,44 +531,108 @@ fn show_ban_dialog_windows(msg: &str) {
         ) -> i32;
     }
 
-    let title: Vec<u16> = OsStr::new("Castbox — Доступ заблокирован")
+    let t_wide: Vec<u16> = OsStr::new(title)
         .encode_wide()
         .chain(std::iter::once(0))
         .collect();
-    let body: Vec<u16> = OsStr::new(msg)
+    let b_wide: Vec<u16> = OsStr::new(msg)
         .encode_wide()
         .chain(std::iter::once(0))
         .collect();
     unsafe {
-        // MB_OK (0x0) | MB_ICONERROR (0x10) | MB_TOPMOST (0x40000)
-        MessageBoxW(std::ptr::null_mut(), body.as_ptr(), title.as_ptr(), 0x0004_0010);
+        MessageBoxW(std::ptr::null_mut(), b_wide.as_ptr(), t_wide.as_ptr(), style);
     }
 }
 
-pub fn enforce_ban_and_exit(reason: &str, banned_until: Option<&str>, permanent: bool) -> ! {
+#[cfg(target_os = "linux")]
+fn show_dialog_linux(title: &str, msg: &str, is_error: bool) {
+    if is_background_or_service_process() {
+        return;
+    }
+    if std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        return;
+    }
+    let zflag = if is_error { "--error" } else { "--info" };
+    if std::process::Command::new("zenity")
+        .args([zflag, "--title", title, "--text", msg, "--width=440"])
+        .status()
+        .is_ok()
+    {
+        return;
+    }
+    let kflag = if is_error { "--error" } else { "--msgbox" };
+    if std::process::Command::new("kdialog")
+        .args(["--title", title, kflag, msg])
+        .status()
+        .is_ok()
+    {
+        return;
+    }
+    let urg = if is_error { "critical" } else { "normal" };
+    let _ = std::process::Command::new("notify-send")
+        .args(["-u", urg, title, msg])
+        .status();
+}
+
+fn show_access_notice_async(title: String, msg: String) {
+    if is_background_or_service_process() || title.is_empty() || msg.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        #[cfg(target_os = "windows")]
+        show_dialog_windows(&title, &msg, false);
+        #[cfg(target_os = "linux")]
+        show_dialog_linux(&title, &msg, false);
+        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+        {
+            let _ = (&title, &msg);
+        }
+    });
+}
+
+pub fn enforce_ban_and_exit(
+    reason: &str,
+    banned_until: Option<&str>,
+    permanent: bool,
+    dialog_title: Option<&str>,
+    dialog_message: Option<&str>,
+) -> ! {
+    let hw = get_hardware_info();
+    let title = dialog_title
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("Castbox — Доступ заблокирован");
+
+    let fallback_msg = {
+        let duration_line = if permanent || banned_until.is_none() {
+            "Срок: Навсегда (до снятия администратором)".to_string()
+        } else {
+            format!("Срок: до {}", banned_until.unwrap_or_default())
+        };
+        format!(
+            "Запуск Castbox заблокирован на этом устройстве.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.yeee.kz\n\nКод ПК (HWID): {}",
+            reason, duration_line, hw.hwid
+        )
+    };
+    let msg = dialog_message
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or(&fallback_msg);
+
     save_ban_cache(&LocalBanCache {
         banned: true,
         permanent,
         banned_until: banned_until.map(|s| s.to_string()),
         reason: reason.to_string(),
+        dialog_title: Some(title.to_string()),
+        dialog_message: Some(msg.to_string()),
     });
 
-    let duration_line = if permanent || banned_until.is_none() {
-        "Срок: Навсегда (до снятия администратором)".to_string()
-    } else {
-        format!("Срок: до {}", banned_until.unwrap_or_default())
-    };
-    let hw = get_hardware_info();
-    let msg = format!(
-        "Запуск Castbox заблокирован на этом устройстве.\n\nПричина: {}\n{}\nHWID: {}",
-        reason, duration_line, hw.hwid
-    );
-
-    log::error!("{}", msg);
-    eprintln!("{}", msg);
+    log::error!("{} — {}", title, msg);
+    eprintln!("{}\n{}", title, msg);
 
     #[cfg(target_os = "windows")]
-    show_ban_dialog_windows(&msg);
+    show_dialog_windows(title, msg, true);
+    #[cfg(target_os = "linux")]
+    show_dialog_linux(title, msg, true);
 
     std::process::exit(1);
 }
@@ -569,12 +700,37 @@ pub fn check_and_enforce_on_startup() {
                 .get("permanent")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(until.is_none());
-            enforce_ban_and_exit(reason, until, permanent);
+            let d_title = val.get("dialog_title").and_then(|v| v.as_str());
+            let d_msg = val.get("dialog_message").and_then(|v| v.as_str());
+            enforce_ban_and_exit(reason, until, permanent, d_title, d_msg);
         } else {
             clear_ban_cache();
+            if val
+                .get("show_access_notice")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+            {
+                let n_title = val
+                    .get("notice_title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                let n_msg = val
+                    .get("notice_message")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                show_access_notice_async(n_title, n_msg);
+            }
         }
     } else if let Some(c) = load_active_ban_cache() {
-        enforce_ban_and_exit(&c.reason, c.banned_until.as_deref(), c.permanent);
+        enforce_ban_and_exit(
+            &c.reason,
+            c.banned_until.as_deref(),
+            c.permanent,
+            c.dialog_title.as_deref(),
+            c.dialog_message.as_deref(),
+        );
     }
 }
 
@@ -590,7 +746,9 @@ pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
                 .get("permanent")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(until.is_none());
-            enforce_ban_and_exit(reason, until, permanent);
+            let d_title = rsp.get("dialog_title").and_then(|v| v.as_str());
+            let d_msg = rsp.get("dialog_message").and_then(|v| v.as_str());
+            enforce_ban_and_exit(reason, until, permanent, d_title, d_msg);
         }
         Some(false) => {
             clear_ban_cache();
