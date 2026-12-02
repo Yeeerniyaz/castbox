@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -48,7 +49,7 @@ class CastboxAccessController extends GetxController {
     try {
       final raw = await bind.mainGetPeerOption(
         id: '__castbox_access_status__',
-        name: force ? 'refresh' : '',
+        key: force ? 'refresh' : '',
       );
       if (raw.trim().startsWith('{')) {
         final parsed = jsonDecode(raw);

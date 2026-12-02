@@ -653,6 +653,34 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+          # Avoid Maven Central HTTP 429 rate-limits on shared CI runners by preferring Google's GCS Maven Central mirror
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-mirror.gradle" << 'EOF'
+          gradle.settingsEvaluated { settings ->
+            settings.pluginManagement {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                google()
+                mavenCentral()
+                gradlePluginPortal()
+              }
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                google()
+                mavenCentral()
+              }
+            }
+            repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
           # Increase Gradle JVM memory for CI builds
           sed -i "s/org.gradle.jvmargs=-Xmx1024M/org.gradle.jvmargs=-Xmx2g/g" ./flutter/android/gradle.properties
           # temporary use debug sign config

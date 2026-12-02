@@ -2649,7 +2649,7 @@ connect(BuildContext context, String id,
   forceRelay = id != oldId || forceRelay;
   try {
     final blockRaw =
-        await bind.mainGetPeerOption(id: '__castbox_check_target__', name: id);
+        await bind.mainGetPeerOption(id: '__castbox_check_target__', key: id);
     if (showBlockedMessageIfPresent(
         blockRaw, gFFI.dialogManager, gFFI.sessionId)) {
       return;
