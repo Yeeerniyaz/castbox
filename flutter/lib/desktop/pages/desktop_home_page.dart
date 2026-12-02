@@ -161,11 +161,14 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              child: ScrollConfiguration(
+                behavior:
+                    ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     if (!bind.isOutgoingOnly()) ...[
                       const OnlineStatusWidget(compactPill: true),
                       const SizedBox(width: 8),
@@ -253,6 +256,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ],
                   ],
                 ),
+              ),
               ),
             ),
           ),

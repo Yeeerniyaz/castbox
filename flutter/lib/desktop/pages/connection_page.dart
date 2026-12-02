@@ -767,10 +767,13 @@ class _ConnectionPageState extends State<ConnectionPage>
             ],
           ),
           const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+          ScrollConfiguration(
+            behavior:
+                ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
                 _buildModeChip(
                   context: context,
                   icon: Icons.desktop_windows_rounded,
@@ -849,6 +852,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                   },
                 ),
               ],
+            ),
             ),
           ),
         ],
