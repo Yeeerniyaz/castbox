@@ -1470,27 +1470,27 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
 
   static const light = TabbarTheme(
       selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
-      selectedTextColor: Colors.black,
-      unSelectedTextColor: Color.fromARGB(255, 112, 112, 112),
-      selectedIconColor: Color.fromARGB(255, 26, 26, 26),
-      unSelectedIconColor: Color.fromARGB(255, 96, 96, 96),
-      dividerColor: Color.fromARGB(255, 238, 238, 238),
-      hoverColor: Colors.white54,
+      unSelectedTabIconColor: Color(0xFFA29BFE),
+      selectedTextColor: Color(0xFF0F172A),
+      unSelectedTextColor: Color(0xFF64748B),
+      selectedIconColor: Color(0xFF0F172A),
+      unSelectedIconColor: Color(0xFF64748B),
+      dividerColor: Color(0xFFE2E8F0),
+      hoverColor: Color(0xFFE2E6F5),
       closeHoverColor: Colors.white,
-      selectedTabBackgroundColor: Colors.white54);
+      selectedTabBackgroundColor: Color(0xFFF6F8FD));
 
   static const dark = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),
-      selectedTextColor: Colors.white,
-      unSelectedTextColor: Color.fromARGB(255, 192, 192, 192),
-      selectedIconColor: Color.fromARGB(255, 192, 192, 192),
-      unSelectedIconColor: Color.fromARGB(255, 255, 255, 255),
-      dividerColor: Color.fromARGB(255, 64, 64, 64),
-      hoverColor: Colors.black26,
-      closeHoverColor: Colors.black,
-      selectedTabBackgroundColor: Colors.black26);
+      selectedTabIconColor: Color(0xFF9D85FF),
+      unSelectedTabIconColor: Color(0xFF4F5D7E),
+      selectedTextColor: Color(0xFFF8FAFC),
+      unSelectedTextColor: Color(0xFF94A3B8),
+      selectedIconColor: Color(0xFFE2E8F0),
+      unSelectedIconColor: Color(0xFFCBD5E1),
+      dividerColor: Color(0xFF1E293B),
+      hoverColor: Color(0xFF1A2338),
+      closeHoverColor: Color(0xFF0B0F1A),
+      selectedTabBackgroundColor: Color(0xFF0B0F1A));
 
   @override
   ThemeExtension<TabbarTheme> copyWith({

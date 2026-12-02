@@ -435,3 +435,125 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
     ),
   );
 }
+
+class CastboxBrandEmblem extends StatelessWidget {
+  final double size;
+  const CastboxBrandEmblem({Key? key, this.size = 34}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.30),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF7C5CFF), Color(0xFF4F46E5), Color(0xFF0ED3A5)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF7C5CFF).withOpacity(0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Icon(
+          Icons.cast_connected_rounded,
+          color: Colors.white,
+          size: size * 0.56,
+        ),
+      ),
+    );
+  }
+}
+
+class CastboxAccessHeaderPill extends StatelessWidget {
+  final bool compact;
+  const CastboxAccessHeaderPill({Key? key, this.compact = false})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (isWeb) return const SizedBox.shrink();
+    final ctrl = getCastboxAccessController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Obx(() {
+      ctrl.nowSec.value;
+      final s = ctrl.status;
+      final isMobileDev = s['is_mobile'] == true;
+      final banned = s['banned'] == true;
+      final mode = (s['access_mode'] ?? 'trial').toString();
+      final remSec = ctrl.currentRemainingSeconds();
+
+      late Color tint;
+      late IconData icon;
+      late String label;
+
+      if (s.isEmpty) {
+        tint = MyTheme.accent;
+        icon = Icons.verified_user_outlined;
+        label = compact ? 'Услуга' : 'Статус услуги';
+      } else if (isMobileDev) {
+        tint = const Color(0xFF10B981);
+        icon = Icons.smartphone_rounded;
+        label = compact ? 'Смартфон · ∞' : 'Смартфон · Безлимит';
+      } else if (banned) {
+        tint = const Color(0xFFEF4444);
+        icon = Icons.lock_clock_rounded;
+        label = compact ? 'Ограничен' : 'Доступ ограничен';
+      } else if (mode == 'unlimited') {
+        tint = const Color(0xFF10B981);
+        icon = Icons.verified_rounded;
+        label = compact ? 'Безлимит ∞' : 'Услуга: Безлимит ∞';
+      } else {
+        tint = const Color(0xFF8B6EFF);
+        icon = Icons.schedule_rounded;
+        final leftStr = remSec != null ? ctrl.formatRemainingRu(remSec) : '';
+        label = leftStr.isNotEmpty
+            ? (compact ? leftStr : 'Доступ: $leftStr')
+            : 'Доступ активен';
+      }
+
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => showCastboxAccessDetailsDialog(context),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 13,
+              vertical: compact ? 5 : 7,
+            ),
+            decoration: BoxDecoration(
+              color: tint.withOpacity(isDark ? 0.14 : 0.10),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: tint.withOpacity(isDark ? 0.38 : 0.28),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: compact ? 14 : 15, color: tint),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: compact ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white.withOpacity(0.94) : tint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}

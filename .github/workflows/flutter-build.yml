@@ -656,28 +656,28 @@ jobs:
           # Avoid Maven Central HTTP 429 rate-limits on shared CI runners by preferring Google's GCS Maven Central mirror
           mkdir -p "$HOME/.gradle/init.d"
           cat > "$HOME/.gradle/init.d/maven-mirror.gradle" << 'EOF'
-          gradle.settingsEvaluated { settings ->
-            settings.pluginManagement {
-              repositories {
-                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-                google()
-                mavenCentral()
-                gradlePluginPortal()
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
+          def rewriteMavenCentral = { repos ->
+            repos.all { repo ->
+              if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+                def url = repo.url?.toString() ?: ""
+                if (url.startsWith("https://repo.maven.apache.org/maven2") ||
+                    url.startsWith("http://repo.maven.apache.org/maven2") ||
+                    url.startsWith("https://repo1.maven.org/maven2")) {
+                  repo.url = java.net.URI.create(mirrorUrl)
+                }
               }
             }
           }
-          allprojects {
-            buildscript {
-              repositories {
-                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-                google()
-                mavenCentral()
-              }
-            }
-            repositories {
-              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-              google()
-              mavenCentral()
+          gradle.settingsEvaluated { settings ->
+            rewriteMavenCentral(settings.pluginManagement.repositories)
+            rewriteMavenCentral(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.allprojects { proj ->
+            rewriteMavenCentral(proj.buildscript.repositories)
+            try {
+              rewriteMavenCentral(proj.repositories)
+            } catch (Throwable ignored) {
             }
           }
           EOF

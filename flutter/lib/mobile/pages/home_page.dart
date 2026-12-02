@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/widgets/castbox_access_widget.dart';
 import 'package:flutter_hbb/mobile/pages/server_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
@@ -61,6 +62,7 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return WillPopScope(
         onWillPop: () async {
           if (_selectedIndex != 0) {
@@ -73,34 +75,88 @@ class HomePageState extends State<HomePage> {
           return false;
         },
         child: Scaffold(
-          // backgroundColor: MyTheme.grayBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            centerTitle: true,
+            centerTitle: false,
+            titleSpacing: 14,
+            backgroundColor:
+                isDark ? const Color(0xFF0E1322) : Colors.white,
+            elevation: 0,
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Container(
+                height: 1,
+                color: isDark
+                    ? const Color(0xFF1E2942)
+                    : const Color(0xFFE2E8F5),
+              ),
+            ),
             title: appTitle(),
-            actions: _pages.elementAt(_selectedIndex).appBarActions,
+            actions: [
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: CastboxAccessHeaderPill(compact: true),
+                ),
+              ),
+              IconButton(
+                splashRadius: 18,
+                icon: Icon(
+                  isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                  size: 19,
+                  color: isDark
+                      ? const Color(0xFFFBBF24)
+                      : const Color(0xFF475569),
+                ),
+                onPressed: () {
+                  MyTheme.changeDarkMode(
+                      isDark ? ThemeMode.light : ThemeMode.dark);
+                },
+              ),
+              ..._pages.elementAt(_selectedIndex).appBarActions,
+              const SizedBox(width: 4),
+            ],
           ),
-          bottomNavigationBar: BottomNavigationBar(
-            key: navigationBarKey,
-            items: _pages
-                .map((page) =>
-                    BottomNavigationBarItem(icon: page.icon, label: page.title))
-                .toList(),
-            currentIndex: _selectedIndex,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: MyTheme.accent, //
-            unselectedItemColor: MyTheme.darkGray,
-            onTap: (index) => setState(() {
-              // close chat overlay when go chat page
-              if (_selectedIndex != index) {
-                _selectedIndex = index;
-                if (isChatPageCurrentTab) {
-                  gFFI.chatModel.hideChatIconOverlay();
-                  gFFI.chatModel.hideChatWindowOverlay();
-                  gFFI.chatModel.mobileClearClientUnread(
-                      gFFI.chatModel.currentKey.connId);
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0E1322) : Colors.white,
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF1E2942)
+                      : const Color(0xFFE2E8F5),
+                ),
+              ),
+            ),
+            child: BottomNavigationBar(
+              key: navigationBarKey,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              items: _pages
+                  .map((page) => BottomNavigationBarItem(
+                      icon: page.icon, label: page.title))
+                  .toList(),
+              currentIndex: _selectedIndex,
+              type: BottomNavigationBarType.fixed,
+              selectedItemColor: MyTheme.accent,
+              unselectedItemColor:
+                  isDark ? const Color(0xFF64748B) : const Color(0xFF64748B),
+              selectedLabelStyle: const TextStyle(
+                  fontSize: 11.5, fontWeight: FontWeight.w700),
+              unselectedLabelStyle: const TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w500),
+              onTap: (index) => setState(() {
+                if (_selectedIndex != index) {
+                  _selectedIndex = index;
+                  if (isChatPageCurrentTab) {
+                    gFFI.chatModel.hideChatIconOverlay();
+                    gFFI.chatModel.hideChatWindowOverlay();
+                    gFFI.chatModel.mobileClearClientUnread(
+                        gFFI.chatModel.currentKey.connId);
+                  }
                 }
-              }
-            }),
+              }),
+            ),
           ),
           body: _pages.elementAt(_selectedIndex),
         ));
@@ -150,7 +206,23 @@ class HomePageState extends State<HomePage> {
         ],
       );
     }
-    return Text(bind.mainGetAppNameSync());
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const CastboxBrandEmblem(size: 30),
+        const SizedBox(width: 9),
+        Text(
+          'CASTBOX',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.0,
+            color: isDark ? Colors.white : const Color(0xFF0F172A),
+          ),
+        ),
+      ],
+    );
   }
 }
 

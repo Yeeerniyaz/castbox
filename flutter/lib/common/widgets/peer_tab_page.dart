@@ -111,10 +111,10 @@ class _PeerTabPageState extends State<PeerTabPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Obx(() => SizedBox(
-              height: 32,
+              height: 40,
               child: Container(
                 padding: stateGlobal.isPortrait.isTrue
-                    ? EdgeInsets.symmetric(horizontal: 2)
+                    ? const EdgeInsets.symmetric(horizontal: 2)
                     : null,
                 child: selectionWrap(Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -129,7 +129,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                   ],
                 )),
               ),
-            ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 12)),
+            ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 4)),
         _createCategoryFilterBar(context),
         _createPeersView(),
       ],
@@ -216,44 +216,60 @@ class _PeerTabPageState extends State<PeerTabPage>
     );
   }
 
+  String _castboxTabLabel(PeerTabModel model, int t) {
+    switch (t) {
+      case 0:
+        return 'Недавние';
+      case 1:
+        return 'Избранное';
+      case 2:
+        return 'В сети';
+      default:
+        return model.tabTooltip(t);
+    }
+  }
+
   Widget _createSwitchBar(BuildContext context) {
     final model = Provider.of<PeerTabModel>(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     var counter = -1;
     return ReorderableListView(
         buildDefaultDragHandles: false,
         onReorder: model.reorder,
         scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
+        physics: stateGlobal.isPortrait.isTrue
+            ? const BouncingScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
         children: model.visibleEnabledOrderedIndexs.map((t) {
           final selected = model.currentTab == t;
-          final color = selected
-              ? MyTheme.tabbar(context).selectedTextColor
-              : MyTheme.tabbar(context).unSelectedTextColor
-            ?..withOpacity(0.5);
           final hover = false.obs;
-          final deco = BoxDecoration(
-              color: Theme.of(context).colorScheme.background,
-              borderRadius: BorderRadius.circular(6));
-          final decoBorder = BoxDecoration(
-              border: Border(
-            bottom: BorderSide(width: 2, color: color!),
-          ));
           counter += 1;
           return ReorderableDragStartListener(
               key: ValueKey(t),
               index: counter,
-              child: Obx(() => Tooltip(
-                    preferBelow: false,
-                    message: model.tabTooltip(t),
-                    onTriggered: isMobile ? mobileShowTabVisibilityMenu : null,
+              child: Obx(() {
+                final bgColor = selected
+                    ? MyTheme.accent
+                    : hover.value
+                        ? (isDark
+                            ? const Color(0xFF1B253D)
+                            : const Color(0xFFE5EAF8))
+                        : (isDark
+                            ? const Color(0xFF131B2E)
+                            : Colors.white);
+                final fgColor = selected
+                    ? Colors.white
+                    : (isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF475569));
+                return Tooltip(
+                  preferBelow: false,
+                  message: model.tabTooltip(t),
+                  onTriggered: isMobile ? mobileShowTabVisibilityMenu : null,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
                     child: InkWell(
-                      child: Container(
-                        decoration: (hover.value
-                            ? (selected ? decoBorder : deco)
-                            : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
-                            .paddingSymmetric(horizontal: 4),
-                      ).paddingSymmetric(horizontal: 4),
+                      borderRadius: BorderRadius.circular(11),
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
                           : () async {
@@ -262,8 +278,43 @@ class _PeerTabPageState extends State<PeerTabPage>
                                   k: kOptionPeerTabIndex, v: t.toString());
                             },
                       onHover: (value) => hover.value = value,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: selected
+                                ? MyTheme.accent
+                                : (isDark
+                                    ? const Color(0xFF24314F)
+                                    : const Color(0xFFDCE3F4)),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(model.tabIcon(t), size: 15, color: fgColor),
+                            const SizedBox(width: 6),
+                            Text(
+                              _castboxTabLabel(model, t),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: fgColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  )));
+                  ),
+                );
+              }));
         }).toList());
   }
 

@@ -114,22 +114,85 @@ class _PeerCardState extends State<_PeerCard>
         child: child);
   }
 
+  Color _platformAccent(String platform) {
+    final p = platform.toLowerCase();
+    if (p.contains('win')) return const Color(0xFF38BDF8);
+    if (p.contains('linux')) return const Color(0xFFF59E0B);
+    if (p.contains('android')) return const Color(0xFF10B981);
+    if (p.contains('mac') || p.contains('ios')) return const Color(0xFFA78BFA);
+    return MyTheme.accent;
+  }
+
+  Future<void> _openQuickNameAndCategory(Peer peer) async {
+    final id = peer.id;
+    final oldName = peer.alias.isNotEmpty
+        ? peer.alias
+        : await bind.mainGetPeerOption(id: id, key: 'alias');
+    final oldCategory = peer.category.isNotEmpty
+        ? peer.category
+        : await bind.mainGetPeerOption(id: id, key: 'category');
+    final existingCats = <String>{
+      for (final p in [
+        ...gFFI.recentPeersModel.peers,
+        ...gFFI.favoritePeersModel.peers,
+        ...gFFI.lanPeersModel.peers,
+      ])
+        if (p.category.trim().isNotEmpty) p.category.trim(),
+    }.toList()
+      ..sort();
+    renameAndCategoryDialog(
+      oldName: oldName,
+      oldCategory: oldCategory,
+      suggestions: existingCats,
+      onSubmit: (String newName, String newCategory) async {
+        final changedName = newName != oldName;
+        final changedCat = newCategory != oldCategory;
+        if (!changedName && !changedCat) return;
+        if (changedName) {
+          await bind.mainSetPeerAlias(id: id, alias: newName);
+          peer.alias = newName;
+        }
+        if (changedCat) {
+          await bind.mainSetPeerOption(
+              id: id, key: 'category', value: newCategory);
+          peer.category = newCategory;
+        }
+        peerCategoryVersion.value++;
+        if (mounted) setState(() {});
+        showToast(translate('Successful'));
+      },
+    );
+  }
+
   Widget _buildPortrait() {
     final peer = super.widget.peer;
-    return Card(
-        margin: EdgeInsets.symmetric(horizontal: 2),
-        child: gestureDetector(
-          child: Container(
-              padding: EdgeInsets.only(left: 12, top: 8, bottom: 8),
-              child: _buildPeerTile(context, peer, null)),
-        ));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF12192B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF23304E) : const Color(0xFFDCE3F4),
+        ),
+      ),
+      child: gestureDetector(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+          child: _buildPeerTile(context, peer, null),
+        ),
+      ),
+    );
   }
 
   Widget _buildLandscape() {
     final peer = super.widget.peer;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseBorder =
+        isDark ? const Color(0xFF23304E) : const Color(0xFFDCE3F4);
     var deco = Rx<BoxDecoration?>(
       BoxDecoration(
-        border: Border.all(color: Colors.transparent, width: _borderWidth),
+        border: Border.all(color: baseBorder, width: 1.2),
         borderRadius: BorderRadius.circular(
           peerCardUiType.value == PeerUiType.grid ? _cardRadius : _tileRadius,
         ),
@@ -138,9 +201,7 @@ class _PeerCardState extends State<_PeerCard>
     return MouseRegion(
       onEnter: (evt) {
         deco.value = BoxDecoration(
-          border: Border.all(
-              color: Theme.of(context).colorScheme.primary,
-              width: _borderWidth),
+          border: Border.all(color: MyTheme.accent, width: 1.6),
           borderRadius: BorderRadius.circular(
             peerCardUiType.value == PeerUiType.grid ? _cardRadius : _tileRadius,
           ),
@@ -148,7 +209,7 @@ class _PeerCardState extends State<_PeerCard>
       },
       onExit: (evt) {
         deco.value = BoxDecoration(
-          border: Border.all(color: Colors.transparent, width: _borderWidth),
+          border: Border.all(color: baseBorder, width: 1.2),
           borderRadius: BorderRadius.circular(
             peerCardUiType.value == PeerUiType.grid ? _cardRadius : _tileRadius,
           ),
@@ -166,121 +227,123 @@ class _PeerCardState extends State<_PeerCard>
   }
 
   makeChild(bool isPortrait, Peer peer) {
-    final name = hideUsernameOnCard == true
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final platColor = _platformAccent(peer.platform);
+    final rawHost = hideUsernameOnCard == true
         ? peer.hostname
         : '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
+    final subText = peer.alias.isNotEmpty
+        ? '${formatID(peer.id)}${rawHost.isNotEmpty ? ' · $rawHost' : ''}'
+        : (rawHost.isNotEmpty ? rawHost : peer.platform);
     final greyStyle = TextStyle(
-        fontSize: 11,
-        color: Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6));
+      fontSize: 11.5,
+      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+    );
     final showNote = _showNote(peer);
 
-    return Row(
-      mainAxisSize: MainAxisSize.max,
-      children: [
-        Container(
+    return Container(
+      decoration: isPortrait
+          ? null
+          : BoxDecoration(
+              color: isDark ? const Color(0xFF12192B) : Colors.white,
+              borderRadius: BorderRadius.circular(_tileRadius),
+            ),
+      padding: isPortrait
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        children: [
+          Container(
+            width: isPortrait ? 44 : 38,
+            height: isPortrait ? 44 : 38,
             decoration: BoxDecoration(
-              color: str2color('${peer.id}${peer.platform}', 0x7f),
-              borderRadius: isPortrait
-                  ? BorderRadius.circular(_tileRadius)
-                  : BorderRadius.only(
-                      topLeft: Radius.circular(_tileRadius),
-                      bottomLeft: Radius.circular(_tileRadius),
-                    ),
+              color: platColor.withOpacity(isDark ? 0.16 : 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: platColor.withOpacity(0.32)),
             ),
             alignment: Alignment.center,
-            width: isPortrait ? 50 : 42,
-            height: isPortrait ? 50 : null,
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                getPlatformImage(peer.platform, size: isPortrait ? 38 : 30)
-                    .paddingAll(6),
+                getPlatformImage(peer.platform, size: isPortrait ? 24 : 21),
                 if (_shouldBuildPasswordIcon(peer))
                   Positioned(
-                    top: 1,
-                    left: 1,
-                    child: Icon(Icons.key, size: 6, color: Colors.white),
+                    right: -4,
+                    bottom: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: MyTheme.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child:
+                          const Icon(Icons.key, size: 8, color: Colors.white),
+                    ),
                   ),
               ],
-            )),
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.background,
-              borderRadius: BorderRadius.only(
-                topRight: Radius.circular(_tileRadius),
-                bottomRight: Radius.circular(_tileRadius),
-              ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      Row(children: [
-                        getOnline(isPortrait ? 4 : 8, peer.online),
-                        Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        )),
-                        if (peer.category.trim().isNotEmpty)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 96),
-                            child: _buildCategoryBadge(peer.category)
-                                .marginOnly(left: 4, right: 4),
-                          ),
-                      ]).marginOnly(top: isPortrait ? 0 : 2),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Tooltip(
-                              message: name,
-                              waitDuration: const Duration(seconds: 1),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  name,
-                                  style: isPortrait ? null : greyStyle,
-                                  textAlign: TextAlign.start,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (showNote)
-                            Expanded(
-                              child: Tooltip(
-                                message: peer.note,
-                                waitDuration: const Duration(seconds: 1),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    peer.note,
-                                    style: isPortrait ? null : greyStyle,
-                                    textAlign: TextAlign.start,
-                                    overflow: TextOverflow.ellipsis,
-                                  ).marginOnly(
-                                      left: peerCardUiType.value ==
-                                              PeerUiType.list
-                                          ? 32
-                                          : 4),
-                                ),
-                              ),
-                            )
-                        ],
-                      ),
-                    ],
-                  ).marginOnly(top: 2),
-                ),
-                isPortrait
-                    ? checkBoxOrActionMorePortrait(peer)
-                    : checkBoxOrActionMoreLandscape(peer, isTile: true),
-              ],
-            ).paddingOnly(left: 10.0, top: 3.0),
           ),
-        )
-      ],
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    getOnline(6, peer.online),
+                    Expanded(
+                      child: Text(
+                        peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isPortrait ? 15 : 13.5,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                    if (peer.category.trim().isNotEmpty)
+                      GestureDetector(
+                        onTap: () => _openQuickNameAndCategory(peer),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 105),
+                          child: _buildCategoryBadge(peer.category)
+                              .marginOnly(left: 6),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        subText,
+                        style: greyStyle,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (showNote)
+                      Expanded(
+                        child: Text(
+                          ' · ${peer.note}',
+                          style: greyStyle,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          isPortrait
+              ? checkBoxOrActionMorePortrait(peer)
+              : checkBoxOrActionMoreLandscape(peer, isTile: true),
+        ],
+      ),
     );
   }
 
@@ -322,103 +385,208 @@ class _PeerCardState extends State<_PeerCard>
       BuildContext context, Peer peer, Rx<BoxDecoration?> deco) {
     hideUsernameOnCard ??=
         bind.mainGetBuildinOption(key: kHideUsernameOnCard) == 'Y';
-    final name = hideUsernameOnCard == true
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final platColor = _platformAccent(peer.platform);
+    final rawHost = hideUsernameOnCard == true
         ? peer.hostname
         : '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
+    final subLine = peer.alias.isNotEmpty
+        ? '${formatID(peer.id)}${rawHost.isNotEmpty ? ' · $rawHost' : ''}'
+        : (rawHost.isNotEmpty ? rawHost : peer.platform);
+
+    final cardBg = isDark ? const Color(0xFF12192B) : Colors.white;
+    final onlineColor = peer.online
+        ? const Color(0xFF10B981)
+        : (isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8));
+
     final child = Card(
       color: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
-      // to-do: memory leak here, more investigation needed.
-      // Continious rebuilds of `Obx()` will cause memory leak here.
-      // The simple demo does not have this issue.
       child: Obx(
         () => Container(
           foregroundDecoration: deco.value,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_cardRadius - _borderWidth),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Container(
-                    color: str2color('${peer.id}${peer.platform}', 0x7f),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(_cardRadius),
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withOpacity(0.22)
+                    : const Color(0xFF0F172A).withOpacity(0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(13, 12, 11, 11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: platColor.withOpacity(isDark ? 0.16 : 0.12),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: platColor.withOpacity(0.32)),
+                    ),
+                    alignment: Alignment.center,
+                    child: getPlatformImage(peer.platform, size: 20),
+                  ),
+                  const SizedBox(width: 9),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: onlineColor.withOpacity(isDark ? 0.14 : 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                child:
-                                    getPlatformImage(peer.platform, size: 60),
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Tooltip(
-                                      message: name,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        name,
-                                        style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_showNote(peer))
-                                Row(
-                                  children: [
-                                    Expanded(
-                                        child: Tooltip(
-                                      message: peer.note,
-                                      waitDuration: const Duration(seconds: 1),
-                                      child: Text(
-                                        peer.note,
-                                        style: const TextStyle(
-                                            color: Colors.white38,
-                                            fontSize: 10),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ))
-                                  ],
-                                ),
-                            ],
-                          ).paddingOnly(top: 4.0, left: 4.0, right: 4.0),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: onlineColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          peer.online ? 'В сети' : 'Оффлайн',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: peer.online
+                                ? onlineColor
+                                : (isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B)),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  if (_shouldBuildPasswordIcon(peer)) ...[
+                    const SizedBox(width: 5),
+                    const Icon(Icons.key_rounded,
+                        size: 13, color: MyTheme.accent),
+                  ],
+                  const Spacer(),
+                  checkBoxOrActionMoreLandscape(peer, isTile: false),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _showNote(peer) ? '$subLine · ${peer.note}' : subLine,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
-                Container(
-                  color: Theme.of(context).colorScheme.background,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                          child: Row(children: [
-                        getOnline(8, peer.online),
-                        Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        )),
-                      ]).paddingSymmetric(vertical: 8)),
-                      checkBoxOrActionMoreLandscape(peer, isTile: false),
-                    ],
-                  ).paddingSymmetric(horizontal: 12.0),
-                )
-              ],
-            ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _openQuickNameAndCategory(peer),
+                        child: peer.category.trim().isNotEmpty
+                            ? ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 155),
+                                child: _buildCategoryBadge(peer.category),
+                              )
+                            : Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF19233A)
+                                      : const Color(0xFFF1F4FC),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.sell_outlined,
+                                      size: 11,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      peer.alias.isEmpty
+                                          ? '+ Имя / категория'
+                                          : '+ Категория',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: translate('Connect'),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(9),
+                      onTap: () => widget.connect(context, peer.id),
+                      child: Container(
+                        width: 28,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: MyTheme.accent.withOpacity(isDark ? 0.2 : 0.12),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 15,
+                          color: MyTheme.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -433,31 +601,12 @@ class _PeerCardState extends State<_PeerCard>
           : '',
       child: Stack(children: [
         child,
-        if (_shouldBuildPasswordIcon(peer))
-          Positioned(
-            top: 4,
-            left: 12,
-            child: Icon(Icons.key, size: 12, color: Colors.white),
-          ),
-        if (peer.category.trim().isNotEmpty)
-          Positioned(
-            top: 6,
-            left: _shouldBuildPasswordIcon(peer) ? 28 : 8,
-            right: 28,
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
-                child: _buildCategoryBadge(peer.category, onDarkBg: true),
-              ),
-            ),
-          ),
         if (colors.isNotEmpty)
           Positioned(
-            top: 4,
-            right: 12,
+            top: 6,
+            right: 36,
             child: CustomPaint(
-              painter: TagPainter(radius: 4, colors: colors),
+              painter: TagPainter(radius: 3.5, colors: colors),
             ),
           )
       ]),
