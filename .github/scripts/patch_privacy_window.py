@@ -13,7 +13,9 @@ def main():
 
     start_marker = "VOID OnPaintGdiPlus(HWND hwnd, HDC hdc)"
     end_marker = "#ifdef WINDOWINJECTION_EXPORTS"
-    i0 = src.index(start_marker)
+    # Match the function definition (last occurrence), not the forward declaration
+    i0 = src.rindex(start_marker)
+    assert src[i0 + len(start_marker):i0 + len(start_marker) + 1] != ";", "Matched forward decl!"
     i1 = src.index(end_marker, i0)
 
     replacement = r'''static void AddRoundedRectPath(Gdiplus::GraphicsPath& path, Gdiplus::REAL x, Gdiplus::REAL y, Gdiplus::REAL w, Gdiplus::REAL h, Gdiplus::REAL r)
