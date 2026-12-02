@@ -19,6 +19,7 @@ function extractSha256(digest?: string): string | undefined {
 function mergeArtifact(
   artifact: DownloadArtifact,
   assets: GitHubReleaseAsset[],
+  keepMirrorUrl: boolean,
 ): DownloadArtifact {
   if (!artifact.githubAssetPattern) {
     return artifact;
@@ -31,10 +32,14 @@ function mergeArtifact(
   const ghSha = extractSha256(matched.digest);
   return {
     ...artifact,
-    fileName: matched.name,
-    url: matched.browser_download_url,
-    sizeBytes: matched.size > 0 ? matched.size : artifact.sizeBytes,
-    sha256: ghSha ?? artifact.sha256,
+    fileName: keepMirrorUrl ? artifact.fileName : matched.name,
+    url: keepMirrorUrl ? artifact.url : matched.browser_download_url,
+    sizeBytes: keepMirrorUrl
+      ? artifact.sizeBytes
+      : matched.size > 0
+        ? matched.size
+        : artifact.sizeBytes,
+    sha256: keepMirrorUrl ? artifact.sha256 : (ghSha ?? artifact.sha256),
   };
 }
 
@@ -94,13 +99,17 @@ export async function loadDownloadsManifest(): Promise<DownloadsManifest> {
     releaseUrl: ghRelease.html_url || base.releaseUrl,
     updatedAt: ghRelease.published_at || base.updatedAt,
     source: 'github',
-    platforms: base.platforms.map((platform) => ({
-      ...platform,
-      primary: mergeArtifact(platform.primary, ghRelease.assets),
-      alternatives: platform.alternatives.map((alt) =>
-        mergeArtifact(alt, ghRelease.assets),
-      ),
-    })),
+    platforms: base.platforms.map((platform) => {
+      // Keep signed Windows installers from castbox.yeee.kz/downloads/ instead of unsigned CI assets
+      const keepMirror = platform.id === 'windows';
+      return {
+        ...platform,
+        primary: mergeArtifact(platform.primary, ghRelease.assets, keepMirror),
+        alternatives: platform.alternatives.map((alt) =>
+          mergeArtifact(alt, ghRelease.assets, keepMirror),
+        ),
+      };
+    }),
   };
 }
 

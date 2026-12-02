@@ -75,6 +75,18 @@ function renderPlatformCard(
       </button>`
     : '';
 
+  const winHintHtml =
+    platform.id === 'windows'
+      ? `<details class="win-hint">
+          <summary>Если Windows показала SmartScreen</summary>
+          <p>
+            Нажмите <strong>«Подробнее»</strong> → <strong>«Выполнить в любом случае»</strong>.
+            Для доверенного запуска без предупреждений скачайте <code>Castbox-Windows.zip</code>
+            и один раз запустите <code>Установить_сертификат_доверия.cmd</code> от имени администратора.
+          </p>
+        </details>`
+      : '';
+
   return `
     <article class="platform-card${isRecommended ? ' is-recommended' : ''}">
       <div>
@@ -102,6 +114,7 @@ function renderPlatformCard(
         </div>
         ${altsHtml}
         ${cliHtml}
+        ${winHintHtml}
       </div>
     </article>`;
 }
