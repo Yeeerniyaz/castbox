@@ -1,0 +1,16 @@
+{
+  "name": "Castbox Remote Desktop",
+  "short_name": "Castbox",
+  "description": "Быстрый и защищённый удалённый рабочий стол для Windows, Android и Linux без регистрации.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0A0A0A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
