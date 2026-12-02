@@ -76,21 +76,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             children: [
               _buildStudioHeader(context),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
                 child: LayoutBuilder(
                   builder: (ctx, constraints) {
                     if (isOutgoingOnly) {
                       return const ConnectionPage(launchpadOnly: true);
                     }
-                    if (constraints.maxWidth < 760) {
+                    if (constraints.maxWidth < 580) {
                       return Column(
                         children: [
                           _buildMyDeviceBentoCard(ctx),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           const ConnectionPage(launchpadOnly: true),
                         ],
                       );
@@ -103,7 +103,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             flex: 5,
                             child: _buildMyDeviceBentoCard(ctx),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 10),
                           const Expanded(
                             flex: 7,
                             child: ConnectionPage(launchpadOnly: true),
@@ -116,7 +116,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               ),
               const Expanded(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
+                  padding: EdgeInsets.fromLTRB(16, 2, 16, 8),
                   child: PeerTabPage(),
                 ),
               ),
@@ -137,148 +137,125 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final headerBorder =
         isDark ? const Color(0xFF1D2740) : const Color(0xFFE2E8F5);
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0E1322) : Colors.white,
         border: Border(bottom: BorderSide(color: headerBorder, width: 1)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const CastboxBrandEmblem(size: 36),
-          const SizedBox(width: 11),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'CASTBOX',
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7C5CFF), Color(0xFF0ED3A5)],
-                      ),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      'STUDIO',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.7,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                'Удалённый доступ нового поколения',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: isDark
-                      ? const Color(0xFF64748B)
-                      : const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          if (!bind.isOutgoingOnly()) ...[
-            const OnlineStatusWidget(compactPill: true),
-            const SizedBox(width: 8),
-          ],
-          const CastboxAccessHeaderPill(),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: isDark ? 'Светлая тема' : 'Тёмная тема',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () {
-                MyTheme.changeDarkMode(
-                    isDark ? ThemeMode.light : ThemeMode.dark);
-              },
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF172036)
-                      : const Color(0xFFF1F4FC),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF283657)
-                        : const Color(0xFFDCE3F4),
-                  ),
-                ),
-                child: Icon(
-                  isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  size: 16.5,
-                  color: isDark
-                      ? const Color(0xFFFBBF24)
-                      : const Color(0xFF475569),
-                ),
-              ),
+          const CastboxBrandEmblem(size: 30),
+          const SizedBox(width: 10),
+          Text(
+            'Castbox',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.3,
+              height: 1.0,
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
             ),
           ),
-          if (!bind.isDisableSettings()) ...[
-            const SizedBox(width: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: DesktopTabPage.onAddSetting,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF172036)
-                      : const Color(0xFFF1F4FC),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF283657)
-                        : const Color(0xFFDCE3F4),
-                  ),
-                ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 15,
-                      color: isDark
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFF334155),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      translate('Settings'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? const Color(0xFFE2E8F0)
-                            : const Color(0xFF1E293B),
+                    if (!bind.isOutgoingOnly()) ...[
+                      const OnlineStatusWidget(compactPill: true),
+                      const SizedBox(width: 8),
+                    ],
+                    const CastboxAccessHeaderPill(compact: true),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: isDark ? 'Светлая тема' : 'Тёмная тема',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () {
+                          MyTheme.changeDarkMode(
+                              isDark ? ThemeMode.light : ThemeMode.dark);
+                        },
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF172036)
+                                : const Color(0xFFF1F4FC),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF283657)
+                                  : const Color(0xFFDCE3F4),
+                            ),
+                          ),
+                          child: Icon(
+                            isDark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            size: 15,
+                            color: isDark
+                                ? const Color(0xFFFBBF24)
+                                : const Color(0xFF475569),
+                          ),
+                        ),
                       ),
                     ),
+                    if (!bind.isDisableSettings()) ...[
+                      const SizedBox(width: 8),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: DesktopTabPage.onAddSetting,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF172036)
+                                : const Color(0xFFF1F4FC),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF283657)
+                                  : const Color(0xFFDCE3F4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.tune_rounded,
+                                size: 14,
+                                color: isDark
+                                    ? const Color(0xFFCBD5E1)
+                                    : const Color(0xFF334155),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                translate('Settings'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? const Color(0xFFE2E8F0)
+                                      : const Color(0xFF1E293B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -296,20 +273,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         final showOneTime = model.approveMode != 'click' &&
             model.verificationMethod != kUsePermanentPassword;
         return Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: cardBorder, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withOpacity(0.28)
-                    : const Color(0xFF0F172A).withOpacity(0.05),
-                blurRadius: 22,
-                offset: const Offset(0, 8),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,63 +289,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   buildPresetPasswordWarning(),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981)
-                              .withOpacity(isDark ? 0.15 : 0.10),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.sensors_rounded,
-                                size: 13, color: Color(0xFF10B981)),
-                            SizedBox(width: 4),
-                            Text(
-                              'ЭТО УСТРОЙСТВО',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.7,
-                                color: Color(0xFF10B981),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      if (!bind.isDisableSettings())
-                        Tooltip(
-                          message: 'Настройки безопасности',
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => DesktopSettingPage.switch2page(
-                                SettingsTabKey.safety),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                Icons.shield_outlined,
-                                size: 17,
-                                color: isDark
-                                    ? const Color(0xFF94A3B8)
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
+                      const Icon(Icons.sensors_rounded,
+                          size: 14, color: Color(0xFF10B981)),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Ваш Castbox ID',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
                             color:
                                 isDark ? Colors.white : const Color(0xFF0F172A),
                           ),
@@ -396,20 +318,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 4),
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: MyTheme.accent
                                 .withOpacity(isDark ? 0.14 : 0.09),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(7),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
                               Icon(Icons.share_rounded,
-                                  size: 12.5, color: MyTheme.accent),
-                              SizedBox(width: 5),
+                                  size: 12, color: MyTheme.accent),
+                              SizedBox(width: 4),
                               Text(
-                                'Скопировать ID + код',
+                                'ID + код',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -422,13 +344,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Container(
-                    height: 50,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    height: 40,
+                    padding: const EdgeInsets.only(left: 11, right: 4),
                     decoration: BoxDecoration(
                       color: boxBg,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
                         color: isDark
                             ? const Color(0xFF283657)
@@ -438,8 +360,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     child: Row(
                       children: [
                         const Icon(Icons.fingerprint_rounded,
-                            size: 20, color: MyTheme.accent),
-                        const SizedBox(width: 10),
+                            size: 17, color: MyTheme.accent),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: GestureDetector(
                             onDoubleTap: () {
@@ -457,13 +379,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                 focusedBorder: InputBorder.none,
                                 isDense: true,
                                 contentPadding:
-                                    EdgeInsets.symmetric(vertical: 8),
+                                    EdgeInsets.symmetric(vertical: 6),
                               ),
                               style: TextStyle(
                                 fontFamily: 'WorkSans',
-                                fontSize: 21,
+                                fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
+                                letterSpacing: 0.8,
                                 color: isDark
                                     ? Colors.white
                                     : const Color(0xFF0F172A),
@@ -472,9 +394,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           ),
                         ),
                         IconButton(
-                          splashRadius: 18,
+                          splashRadius: 15,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 30, minHeight: 30),
                           tooltip: translate("Copy"),
-                          icon: const Icon(Icons.copy_rounded, size: 17),
+                          icon: const Icon(Icons.copy_rounded, size: 15.5),
                           color: MyTheme.accent,
                           onPressed: () {
                             Clipboard.setData(
@@ -487,13 +412,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: boxBg.withOpacity(isDark ? 0.7 : 0.85),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isDark
                         ? const Color(0xFF1F2B46)
@@ -504,23 +429,23 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   children: [
                     Icon(
                       Icons.key_rounded,
-                      size: 16,
+                      size: 14,
                       color: isDark
                           ? const Color(0xFF94A3B8)
                           : const Color(0xFF64748B),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
-                      '${translate("One-time Password")}:',
+                      'Код:',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF64748B),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Obx(
                         () => GestureDetector(
@@ -541,12 +466,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               isDense: true,
-                              contentPadding: EdgeInsets.symmetric(vertical: 4),
+                              contentPadding: EdgeInsets.symmetric(vertical: 2),
                             ),
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 1.1,
+                              letterSpacing: 0.8,
                               color: isDark
                                   ? const Color(0xFFE2E8F0)
                                   : const Color(0xFF0F172A),
@@ -562,27 +487,27 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           onTap: () =>
                               _obscureOneTime.value = !_obscureOneTime.value,
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.all(3),
                             child: Icon(
                               _obscureOneTime.value
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              size: 16.5,
+                              size: 15,
                               color: const Color(0xFF64748B),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 2),
                       AnimatedRotationWidget(
                         onPressed: () => bind.mainUpdateTemporaryPassword(),
                         child: Tooltip(
                           message: translate('Refresh Password'),
                           child: const Padding(
-                            padding: EdgeInsets.all(4),
+                            padding: EdgeInsets.all(3),
                             child: Icon(
                               Icons.refresh_rounded,
-                              size: 17.5,
+                              size: 15.5,
                               color: Color(0xFF64748B),
                             ),
                           ),
@@ -590,7 +515,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       ),
                     ],
                     if (!bind.isDisableSettings()) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 2),
                       Tooltip(
                         message: translate('Change Password'),
                         child: InkWell(
@@ -598,10 +523,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           onTap: () => DesktopSettingPage.switch2page(
                               SettingsTabKey.safety),
                           child: const Padding(
-                            padding: EdgeInsets.all(4),
+                            padding: EdgeInsets.all(3),
                             child: Icon(
                               Icons.edit_outlined,
-                              size: 16.5,
+                              size: 15,
                               color: Color(0xFF64748B),
                             ),
                           ),
@@ -1086,101 +1011,86 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF1A1F38)
             : const Color(0xFFEEF2FF),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(
           color: MyTheme.accent.withOpacity(isDark ? 0.42 : 0.30),
         ),
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: MyTheme.accent.withOpacity(0.16),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(
-              Icons.tips_and_updates_rounded,
-              size: 17,
-              color: MyTheme.accent,
-            ),
+          const Icon(
+            Icons.tips_and_updates_rounded,
+            size: 15,
+            color: MyTheme.accent,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title.isNotEmpty)
-                  Text(
-                    translate(title),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                    ),
-                  ),
-                if (content.isNotEmpty)
-                  Text(
-                    translate(content),
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.35,
-                      color: isDark
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFF334155),
-                    ),
-                  ),
-              ],
+            child: Text(
+              title.isNotEmpty && content.isNotEmpty
+                  ? '${translate(title)}: ${translate(content)}'
+                  : translate(content.isNotEmpty ? content : title),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: isDark
+                    ? const Color(0xFFCBD5E1)
+                    : const Color(0xFF334155),
+              ),
             ),
           ),
           if (help != null && link != null) ...[
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: () async => await launchUrl(Uri.parse(link)),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: () async => await launchUrl(Uri.parse(link)),
               child: Text(
                 translate(help),
-                style: const TextStyle(fontSize: 12, color: MyTheme.accent),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: MyTheme.accent,
+                  decoration: TextDecoration.underline,
+                ),
               ),
             ),
           ],
           if (btnText.isNotEmpty) ...[
             const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: onPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: MyTheme.accent,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            SizedBox(
+              height: 26,
+              child: ElevatedButton(
+                onPressed: onPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: MyTheme.accent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-              ),
-              child: Text(
-                translate(btnText),
-                style: const TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w700),
+                child: Text(
+                  translate(btnText),
+                  style: const TextStyle(
+                      fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ],
           if (closeButton == true) ...[
             const SizedBox(width: 4),
-            IconButton(
-              splashRadius: 16,
-              icon: Icon(
+            InkWell(
+              onTap: closeCard,
+              child: Icon(
                 Icons.close_rounded,
-                size: 17,
+                size: 15,
                 color: isDark ? Colors.white70 : Colors.black54,
               ),
-              onPressed: closeCard,
             ),
           ],
         ],

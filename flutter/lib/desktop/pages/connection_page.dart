@@ -394,17 +394,17 @@ class _ConnectionPageState extends State<ConnectionPage>
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
             color: primary
                 ? MyTheme.accent.withOpacity(isDark ? 0.18 : 0.11)
                 : (isDark
                     ? const Color(0xFF182238)
                     : const Color(0xFFF1F4FC)),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: primary
                   ? MyTheme.accent.withOpacity(0.42)
@@ -418,18 +418,18 @@ class _ConnectionPageState extends State<ConnectionPage>
             children: [
               Icon(
                 icon,
-                size: 14.5,
+                size: 13.5,
                 color: primary
                     ? MyTheme.accent
                     : (isDark
                         ? const Color(0xFF94A3B8)
                         : const Color(0xFF475569)),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: primary
                       ? (isDark ? const Color(0xFFC4B5FD) : MyTheme.accent)
@@ -453,20 +453,11 @@ class _ConnectionPageState extends State<ConnectionPage>
     final inputBg = isDark ? const Color(0xFF0C1220) : const Color(0xFFF5F7FD);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: cardBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? Colors.black.withOpacity(0.28)
-                : const Color(0xFF0F172A).withOpacity(0.05),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,66 +468,37 @@ class _ConnectionPageState extends State<ConnectionPage>
             children: [
               Row(
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: MyTheme.accent.withOpacity(isDark ? 0.16 : 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.bolt_rounded,
-                            size: 13, color: MyTheme.accent),
-                        SizedBox(width: 4),
-                        Text(
-                          'УДАЛЁННЫЙ СЕАНС',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                            color: MyTheme.accent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Поиск по ID, имени и категории',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: isDark
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFF64748B),
+                  const Icon(Icons.bolt_rounded,
+                      size: 15, color: MyTheme.accent),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'Подключиться к устройству',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Подключиться к устройству',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: Container(
-                      height: 50,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: inputBg,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: isDark
                               ? const Color(0xFF283657)
                               : const Color(0xFFD5DDF2),
-                          width: 1.2,
+                          width: 1.1,
                         ),
                       ),
                       child: RawAutocomplete<Peer>(
@@ -608,15 +570,15 @@ class _ConnectionPageState extends State<ConnectionPage>
                           return Obx(
                             () => Row(
                               children: [
-                                const SizedBox(width: 14),
+                                const SizedBox(width: 11),
                                 Icon(
                                   Icons.cast_rounded,
-                                  size: 19,
+                                  size: 16.5,
                                   color: _idInputFocused.value
                                       ? MyTheme.accent
                                       : const Color(0xFF64748B),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: TextField(
                                     autocorrect: false,
@@ -625,9 +587,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                                     focusNode: fieldFocusNode,
                                     style: TextStyle(
                                       fontFamily: 'WorkSans',
-                                      fontSize: 20,
+                                      fontSize: 17,
                                       fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
+                                      letterSpacing: 0.5,
                                       color: isDark
                                           ? Colors.white
                                           : const Color(0xFF0F172A),
@@ -643,9 +605,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                                       isDense: true,
                                       hintText: _idInputFocused.value
                                           ? null
-                                          : 'Введите ID (напр. 123 456 789)',
+                                          : 'Введите ID или имя устройства',
                                       hintStyle: TextStyle(
-                                        fontSize: 15,
+                                        fontSize: 13.5,
                                         fontWeight: FontWeight.w500,
                                         letterSpacing: 0,
                                         color: isDark
@@ -654,7 +616,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                                       ),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
-                                              vertical: 12),
+                                              vertical: 8),
                                     ),
                                     controller: fieldTextEditingController,
                                     inputFormatters: [IDTextInputFormatter()],
@@ -667,9 +629,12 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 ),
                                 if (_hasText.value)
                                   IconButton(
-                                    splashRadius: 16,
+                                    splashRadius: 14,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                        minWidth: 28, minHeight: 28),
                                     icon: const Icon(Icons.close_rounded,
-                                        size: 17),
+                                        size: 15),
                                     color: const Color(0xFF64748B),
                                     tooltip: translate('Clear'),
                                     onPressed: () {
@@ -756,31 +721,24 @@ class _ConnectionPageState extends State<ConnectionPage>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Container(
-                    height: 50,
+                    height: 40,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(11),
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [Color(0xFF8B6EFF), Color(0xFF5B3DF5)],
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C5CFF).withOpacity(0.36),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
                     ),
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(11),
                         onTap: () => onConnect(),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -788,14 +746,14 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 translate("Connect"),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 14.5,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 7),
+                              const SizedBox(width: 5),
                               const Icon(
                                 Icons.arrow_forward_rounded,
-                                size: 18,
+                                size: 15.5,
                                 color: Colors.white,
                               ),
                             ],
@@ -808,83 +766,90 @@ class _ConnectionPageState extends State<ConnectionPage>
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: [
-              _buildModeChip(
-                context: context,
-                icon: Icons.desktop_windows_rounded,
-                label: 'Экран',
-                primary: true,
-                onTap: () => onConnect(),
-              ),
-              _buildModeChip(
-                context: context,
-                icon: Icons.folder_copy_rounded,
-                label: 'Файлы',
-                onTap: () => onConnect(isFileTransfer: true),
-              ),
-              _buildModeChip(
-                context: context,
-                icon: Icons.videocam_rounded,
-                label: 'Камера',
-                onTap: () => onConnect(isViewCamera: true),
-              ),
-              _buildModeChip(
-                context: context,
-                icon: Icons.terminal_rounded,
-                label: 'Терминал',
-                onTap: () => onConnect(isTerminal: true),
-              ),
-              if (isDesktop)
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
                 _buildModeChip(
                   context: context,
-                  icon: Icons.hub_rounded,
-                  label: 'TCP-туннель',
-                  onTap: () => onConnect(isTcpTunneling: true),
+                  icon: Icons.desktop_windows_rounded,
+                  label: 'Экран',
+                  primary: true,
+                  onTap: () => onConnect(),
                 ),
-              Builder(
-                builder: (btnCtx) {
-                  Offset tapPos = Offset.zero;
-                  return GestureDetector(
-                    onTapDown: (e) => tapPos = e.globalPosition,
-                    child: _buildModeChip(
-                      context: context,
-                      icon: Icons.verified_user_outlined,
-                      label: 'По запросу',
-                      onTap: () async {
-                        _menuOpen.value = true;
-                        await mod_menu
-                            .showMenu(
-                          context: btnCtx,
-                          position: RelativeRect.fromLTRB(
-                              tapPos.dx, tapPos.dy, tapPos.dx, tapPos.dy),
-                          items: [_requestApprovalMenu(btnCtx)]
-                              .map((e) => e.build(
-                                    btnCtx,
-                                    const MenuConfig(
-                                      commonColor:
-                                          CustomPopupMenuTheme.commonColor,
-                                      height: CustomPopupMenuTheme.height,
-                                      dividerHeight:
-                                          CustomPopupMenuTheme.dividerHeight,
-                                    ),
-                                  ))
-                              .expand((i) => i)
-                              .toList(),
-                          elevation: 8,
-                        )
-                            .then((_) {
-                          _menuOpen.value = false;
-                        });
-                      },
-                    ),
-                  );
-                },
-              ),
-            ],
+                const SizedBox(width: 6),
+                _buildModeChip(
+                  context: context,
+                  icon: Icons.folder_copy_rounded,
+                  label: 'Файлы',
+                  onTap: () => onConnect(isFileTransfer: true),
+                ),
+                const SizedBox(width: 6),
+                _buildModeChip(
+                  context: context,
+                  icon: Icons.videocam_rounded,
+                  label: 'Камера',
+                  onTap: () => onConnect(isViewCamera: true),
+                ),
+                const SizedBox(width: 6),
+                _buildModeChip(
+                  context: context,
+                  icon: Icons.terminal_rounded,
+                  label: 'Терминал',
+                  onTap: () => onConnect(isTerminal: true),
+                ),
+                if (isDesktop) ...[
+                  const SizedBox(width: 6),
+                  _buildModeChip(
+                    context: context,
+                    icon: Icons.hub_rounded,
+                    label: 'Туннель',
+                    onTap: () => onConnect(isTcpTunneling: true),
+                  ),
+                ],
+                const SizedBox(width: 6),
+                Builder(
+                  builder: (btnCtx) {
+                    Offset tapPos = Offset.zero;
+                    return GestureDetector(
+                      onTapDown: (e) => tapPos = e.globalPosition,
+                      child: _buildModeChip(
+                        context: context,
+                        icon: Icons.verified_user_outlined,
+                        label: 'По запросу',
+                        onTap: () async {
+                          _menuOpen.value = true;
+                          await mod_menu
+                              .showMenu(
+                            context: btnCtx,
+                            position: RelativeRect.fromLTRB(
+                                tapPos.dx, tapPos.dy, tapPos.dx, tapPos.dy),
+                            items: [_requestApprovalMenu(btnCtx)]
+                                .map((e) => e.build(
+                                      btnCtx,
+                                      const MenuConfig(
+                                        commonColor:
+                                            CustomPopupMenuTheme.commonColor,
+                                        height: CustomPopupMenuTheme.height,
+                                        dividerHeight:
+                                            CustomPopupMenuTheme.dividerHeight,
+                                      ),
+                                    ))
+                                .expand((i) => i)
+                                .toList(),
+                            elevation: 8,
+                          )
+                              .then((_) {
+                            _menuOpen.value = false;
+                          });
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
