@@ -314,6 +314,9 @@ pub fn get_peer_option(id: String, name: String) -> String {
             .err()
             .unwrap_or_default();
     }
+    if id == "__castbox_access_status__" {
+        return crate::hwid::get_access_status_json(name == "refresh");
+    }
     let c = PeerConfig::load(&id);
     c.options.get(&name).unwrap_or(&"".to_owned()).to_owned()
 }

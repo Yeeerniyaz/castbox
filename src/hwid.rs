@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use hbb_common::config::Config;
@@ -52,6 +53,85 @@ struct LocalBanCache {
 
 lazy_static::lazy_static! {
     static ref CACHED_HWINFO: HardwareInfo = collect_hardware_info();
+    static ref LAST_ACCESS_STATUS: Mutex<Option<Value>> = Mutex::new(None);
+}
+
+fn enrich_and_store_access_status(val: &Value) {
+    let hw = get_hardware_info();
+    let id = Config::get_id();
+    let now_ts = chrono::Utc::now().timestamp();
+    let mut obj = match val.as_object() {
+        Some(m) => m.clone(),
+        None => serde_json::Map::new(),
+    };
+    obj.entry("hwid").or_insert_with(|| json!(hw.hwid));
+    if obj.get("hwid").and_then(|v| v.as_str()).unwrap_or("").is_empty() {
+        obj.insert("hwid".to_string(), json!(hw.hwid));
+    }
+    obj.insert("id".to_string(), json!(id));
+    obj.insert("is_mobile".to_string(), json!(is_mobile_platform()));
+    obj.insert("fetched_at_ts".to_string(), json!(now_ts));
+    obj.entry("contact_telegram")
+        .or_insert_with(|| json!("@yeeeerniyaz"));
+    obj.entry("contact_phone")
+        .or_insert_with(|| json!("+7 706 606 63 23"));
+    obj.entry("contact_whatsapp")
+        .or_insert_with(|| json!("https://wa.me/77066066323"));
+    obj.entry("contact_site")
+        .or_insert_with(|| json!("https://castbox.yeee.kz"));
+    if let Ok(mut guard) = LAST_ACCESS_STATUS.lock() {
+        *guard = Some(Value::Object(obj));
+    }
+}
+
+pub fn get_access_status_json(force_refresh: bool) -> String {
+    if force_refresh || LAST_ACCESS_STATUS.lock().ok().and_then(|g| g.clone()).is_none() {
+        let payload = build_device_payload(false, None);
+        if let Some(val) = post_json_blocking(CHECK_ENDPOINTS, payload) {
+            enrich_and_store_access_status(&val);
+        }
+    }
+    if let Ok(guard) = LAST_ACCESS_STATUS.lock() {
+        if let Some(ref val) = *guard {
+            return serde_json::to_string(val).unwrap_or_else(|_| "{}".to_string());
+        }
+    }
+    // Offline fallback
+    let hw = get_hardware_info();
+    let id = Config::get_id();
+    if !is_mobile_platform() {
+        if let Some(c) = load_active_ban_cache() {
+            let fallback = json!({
+                "banned": true,
+                "access_mode": "banned",
+                "reason": c.reason,
+                "banned_until": c.banned_until,
+                "permanent": c.permanent,
+                "is_mobile": false,
+                "hwid": hw.hwid,
+                "id": id,
+                "fetched_at_ts": chrono::Utc::now().timestamp(),
+                "contact_telegram": "@yeeeerniyaz",
+                "contact_phone": "+7 706 606 63 23",
+                "contact_whatsapp": "https://wa.me/77066066323",
+                "contact_site": "https://castbox.yeee.kz"
+            });
+            return fallback.to_string();
+        }
+    }
+    json!({
+        "banned": false,
+        "access_mode": if is_mobile_platform() { "unlimited" } else { "unknown" },
+        "is_mobile": is_mobile_platform(),
+        "hwid": hw.hwid,
+        "id": id,
+        "fetched_at_ts": chrono::Utc::now().timestamp(),
+        "contact_telegram": "@yeeeerniyaz",
+        "contact_phone": "+7 706 606 63 23",
+        "contact_whatsapp": "https://wa.me/77066066323",
+        "contact_site": "https://castbox.yeee.kz"
+    })
+    .to_string()
 }
 
 pub fn get_hardware_info() -> HardwareInfo {
@@ -724,6 +804,10 @@ pub fn check_and_enforce_on_startup() {
     let payload = build_device_payload(true, None);
     let server_result = post_json_blocking(CHECK_ENDPOINTS, payload);
 
+    if let Some(ref val) = server_result {
+        enrich_and_store_access_status(val);
+    }
+
     // Smartphones register on the server but never enforce a self-ban.
     if is_mobile_platform() {
         clear_ban_cache();
@@ -829,6 +913,11 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
 }
 
 pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
+    if let Ok(v) = serde_json::to_value(rsp) {
+        if v.get("access_mode").is_some() || v.get("banned").is_some() {
+            enrich_and_store_access_status(&v);
+        }
+    }
     if is_mobile_platform() {
         clear_ban_cache();
         return;

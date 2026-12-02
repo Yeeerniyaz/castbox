@@ -258,18 +258,51 @@ void setPrivacyModeDialog(
   dialogManager.dismissAll();
   dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
-      title: Text(translate('Privacy mode')),
-      content: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: privacyModeList
-              .map((value) => CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    title: value.child,
-                    value: value.value,
-                    onChanged: value.onChanged,
-                  ))
-              .toList()),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.visibility_off_rounded, color: MyTheme.accent),
+          const SizedBox(width: 8),
+          Flexible(child: Text(translate('Privacy mode'))),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Скрывает изображение на экране удалённого компьютера во время обслуживания.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...privacyModeList.map((value) => CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  title: value.child,
+                  value: value.value,
+                  onChanged: value.onChanged == null
+                      ? null
+                      : (v) {
+                          value.onChanged?.call(v);
+                          close();
+                        },
+                )),
+          ],
+        ),
+      ),
+      actions: [
+        dialogButton(
+          'Close',
+          icon: const Icon(Icons.close_rounded),
+          onPressed: close,
+          isOutline: true,
+        ),
+      ],
+      onCancel: close,
     );
   }, backDismiss: true, clickMaskDismiss: true);
 }
