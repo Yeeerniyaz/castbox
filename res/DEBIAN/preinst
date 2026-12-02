@@ -6,7 +6,9 @@ case $1 in
     install|upgrade)
 		INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')
 		if [ "systemd" == "${INITSYS}" ]; then
-			service rustdesk stop || true
+			systemctl stop castbox >/dev/null 2>&1 || true
+			systemctl stop rustdesk >/dev/null 2>&1 || true
+			service rustdesk stop >/dev/null 2>&1 || true
       sleep 1
       rm -rf /usr/bin/libsciter-gtk.so
 		fi

@@ -248,24 +248,24 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFF3F6FC);
+  static const Color grayBg = Color(0xFFF4F7FD);
   static const Color accent = Color(0xFF1E5EFF);
   static const Color accent50 = Color(0x771E5EFF);
   static const Color accent80 = Color(0xAA1E5EFF);
   static const Color canvasColor = Color(0xFF212121);
-  static const Color border = Color(0xFFCCCCCC);
+  static const Color border = Color(0xFFD6E0F0);
   static const Color idColor = Color(0xFF1E5EFF);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
   static const Color button = Color(0xFF1E5EFF);
-  static const Color hoverBorder = Color(0xFF999999);
+  static const Color hoverBorder = Color(0xFF6482AD);
 
   // ListTile
   static const ListTileThemeData listTileTheme = ListTileThemeData(
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(
-        Radius.circular(5),
+        Radius.circular(10),
       ),
     ),
   );
@@ -1692,6 +1692,9 @@ Future<bool> matchPeer(
   if (peer.alias.toLowerCase().contains(searchText)) {
     return true;
   }
+  if (peer.category.toLowerCase().contains(searchText)) {
+    return true;
+  }
   if (peerTabShowNote(peerTabIndex) &&
       peer.note.toLowerCase().contains(searchText)) {
     return true;
@@ -2594,6 +2597,23 @@ connectMainDesktop(String id,
   }
 }
 
+bool showBlockedMessageIfPresent(
+    String raw, OverlayDialogManager dialogManager, SessionID sessionId) {
+  if (!raw.contains('CASTBOX_BLOCKED\n')) {
+    return false;
+  }
+  final markerIdx = raw.indexOf('CASTBOX_BLOCKED\n');
+  final rawPayload = raw.substring(markerIdx + 'CASTBOX_BLOCKED\n'.length);
+  final parts = rawPayload.split('\n---CBX---\n');
+  final title = parts.isNotEmpty && parts[0].trim().isNotEmpty
+      ? parts[0].trim()
+      : 'Castbox — Доступ ограничен';
+  final msg = parts.length > 1 ? parts[1].trim() : rawPayload.trim();
+  msgBox(sessionId, 'custom-nocancel-nook-hasclose', title, msg, '',
+      dialogManager);
+  return true;
+}
+
 /// Connect to a peer with [id].
 /// If [isFileTransfer], starts a session only for file transfer.
 /// If [isViewCamera], starts a session only for view camera.
@@ -2627,6 +2647,14 @@ connect(BuildContext context, String id,
   final oldId = id;
   id = await bind.mainHandleRelayId(id: id);
   forceRelay = id != oldId || forceRelay;
+  try {
+    final blockRaw =
+        await bind.mainGetPeerOption(id: '__castbox_check_target__', name: id);
+    if (showBlockedMessageIfPresent(
+        blockRaw, gFFI.dialogManager, gFFI.sessionId)) {
+      return;
+    }
+  } catch (_) {}
   assert(!(isFileTransfer && isTcpTunneling && isRDP),
       "more than one connect type");
 

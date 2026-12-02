@@ -130,8 +130,89 @@ class _PeerTabPageState extends State<PeerTabPage>
                 )),
               ),
             ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 12)),
+        _createCategoryFilterBar(context),
         _createPeersView(),
       ],
+    );
+  }
+
+  Widget _createCategoryFilterBar(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        gFFI.recentPeersModel,
+        gFFI.favoritePeersModel,
+        gFFI.lanPeersModel,
+      ]),
+      builder: (context, _) => Obx(() {
+        peerCategoryVersion.value;
+        final categories = <String>{
+          for (final p in [
+            ...gFFI.recentPeersModel.peers,
+            ...gFFI.favoritePeersModel.peers,
+            ...gFFI.lanPeersModel.peers,
+          ])
+            if (p.category.trim().isNotEmpty) p.category.trim(),
+        }.toList()
+          ..sort();
+
+        if (categories.isEmpty && peerCategoryFilter.value.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        if (peerCategoryFilter.value.isNotEmpty &&
+            !categories.contains(peerCategoryFilter.value)) {
+          categories.add(peerCategoryFilter.value);
+        }
+
+        final selected = peerCategoryFilter.value;
+        Widget buildChip(String label, String value) {
+          final isSel = selected == value;
+          return Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => peerCategoryFilter.value = isSel && value.isNotEmpty
+                  ? ''
+                  : value,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isSel
+                      ? MyTheme.accent
+                      : MyTheme.accent.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isSel
+                        ? MyTheme.accent
+                        : MyTheme.accent.withOpacity(0.24),
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isSel ? Colors.white : MyTheme.accent,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SizedBox(
+          height: 34,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.only(
+                top: 6, right: stateGlobal.isPortrait.isTrue ? 4 : 12),
+            children: [
+              buildChip('Все', ''),
+              ...categories.map((c) => buildChip(c, c)),
+            ],
+          ),
+        );
+      }),
     );
   }
 

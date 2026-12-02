@@ -13,6 +13,7 @@ class Peer {
   String hostname;
   String platform;
   String alias;
+  String category;
   List<dynamic> tags;
   bool forceAlwaysRelay = false;
   String rdpPort;
@@ -38,6 +39,7 @@ class Peer {
         hostname = json['hostname'] ?? '',
         platform = json['platform'] ?? '',
         alias = json['alias'] ?? '',
+        category = json['category'] ?? '',
         tags = json['tags'] ?? [],
         forceAlwaysRelay = json['forceAlwaysRelay'] == 'true',
         rdpPort = json['rdpPort'] ?? '',
@@ -56,6 +58,7 @@ class Peer {
       "hostname": hostname,
       "platform": platform,
       "alias": alias,
+      "category": category,
       "tags": tags,
       "forceAlwaysRelay": forceAlwaysRelay.toString(),
       "rdpPort": rdpPort,
@@ -74,6 +77,7 @@ class Peer {
       "hostname": hostname,
       "platform": platform,
       "alias": alias,
+      "category": category,
       "tags": tags,
     };
     if (includingHash) {
@@ -101,6 +105,7 @@ class Peer {
     required this.hostname,
     required this.platform,
     required this.alias,
+    this.category = '',
     required this.tags,
     required this.forceAlwaysRelay,
     required this.rdpPort,
@@ -136,6 +141,7 @@ class Peer {
         hostname == other.hostname &&
         platform == other.platform &&
         alias == other.alias &&
+        category == other.category &&
         tags.equals(other.tags) &&
         forceAlwaysRelay == other.forceAlwaysRelay &&
         rdpPort == other.rdpPort &&
@@ -154,6 +160,7 @@ class Peer {
         hostname: other.hostname,
         platform: other.platform,
         alias: other.alias,
+        category: other.category,
         tags: other.tags.toList(),
         forceAlwaysRelay: other.forceAlwaysRelay,
         rdpPort: other.rdpPort,

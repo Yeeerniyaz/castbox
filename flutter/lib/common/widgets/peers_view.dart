@@ -62,7 +62,8 @@ RxString get peerSort {
 }
 
 // list for listener
-RxList<RxString> get obslist => [peerSearchText, peerSort].obs;
+RxList<RxString> get obslist =>
+    [peerSearchText, peerSort, peerCategoryFilter].obs;
 
 final peerSearchTextController =
     TextEditingController(text: peerSearchText.value);
@@ -303,7 +304,9 @@ class _PeersViewState extends State<_PeersView>
             );
           }
         },
-        future: matchPeers(filters[0].value, filters[1].value, peers.peers),
+        future: matchPeers(
+            filters[0].value, filters[1].value, peers.peers,
+            categoryFilter: filters.length > 2 ? filters[2].value : ''),
       );
     }, obslist);
 
@@ -359,9 +362,16 @@ class _PeersViewState extends State<_PeersView>
   }
 
   Future<List<Peer>>? matchPeers(
-      String searchText, String sortedBy, List<Peer> peers) async {
+      String searchText, String sortedBy, List<Peer> peers,
+      {String categoryFilter = ''}) async {
     if (widget.peerFilter != null) {
       peers = peers.where((peer) => widget.peerFilter!(peer)).toList();
+    }
+    final catFilter = categoryFilter.trim().toLowerCase();
+    if (catFilter.isNotEmpty) {
+      peers = peers
+          .where((peer) => peer.category.trim().toLowerCase() == catFilter)
+          .toList();
     }
 
     // fallback to id sorting

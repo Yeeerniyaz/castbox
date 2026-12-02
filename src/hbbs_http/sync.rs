@@ -132,6 +132,7 @@ async fn start_hbbs_sync_async() {
                 if need_upload {
                     let hw = crate::hwid::get_hardware_info();
                     v["version"] = json!(crate::VERSION);
+                    v["platform"] = json!(std::env::consts::OS);
                     v["id"] = json!(id);
                     v["uuid"] = json!(crate::encode64(hbb_common::get_uuid()));
                     v["hwid"] = json!(hw.hwid);
@@ -237,6 +238,7 @@ async fn start_hbbs_sync_async() {
                 let hw = crate::hwid::get_hardware_info();
                 let mut v = Value::default();
                 v["id"] = json!(id);
+                v["platform"] = json!(std::env::consts::OS);
                 v["uuid"] = json!(crate::encode64(hbb_common::get_uuid()));
                 v["hwid"] = json!(hw.hwid);
                 v["motherboard"] = json!(hw.motherboard);

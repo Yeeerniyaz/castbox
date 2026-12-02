@@ -9,8 +9,10 @@ case $1 in
 		
 		if [ "systemd" == "${INITSYS}" ]; then
 
-			systemctl stop rustdesk || true
-			systemctl disable rustdesk || true
+			systemctl stop castbox >/dev/null 2>&1 || true
+			systemctl disable castbox >/dev/null 2>&1 || true
+			systemctl stop rustdesk >/dev/null 2>&1 || true
+			systemctl disable rustdesk >/dev/null 2>&1 || true
 			rm -f /etc/systemd/system/rustdesk.service /usr/lib/systemd/system/rustdesk.service /etc/systemd/system/castbox.service /usr/lib/systemd/system/castbox.service || true
 			
 			# workaround temp dev build between 1.1.9 and 1.2.0

@@ -23,6 +23,8 @@ typedef PopupMenuEntryBuilder = Future<List<mod_menu.PopupMenuEntry<String>>>
 enum PeerUiType { grid, tile, list }
 
 final peerCardUiType = PeerUiType.grid.obs;
+final peerCategoryFilter = "".obs;
+final peerCategoryVersion = 0.obs;
 
 bool? hideUsernameOnCard;
 
@@ -49,8 +51,37 @@ class _PeerCardState extends State<_PeerCard>
     with AutomaticKeepAliveClientMixin {
   var _menuPos = RelativeRect.fill;
   final double _cardRadius = 16;
-  final double _tileRadius = 5;
+  final double _tileRadius = 10;
   final double _borderWidth = 2;
+
+  Widget _buildCategoryBadge(String category, {bool onDarkBg = false}) {
+    final cat = category.trim();
+    if (cat.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: onDarkBg
+            ? Colors.black.withOpacity(0.45)
+            : MyTheme.accent.withOpacity(0.11),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: onDarkBg
+              ? Colors.white.withOpacity(0.35)
+              : MyTheme.accent.withOpacity(0.28),
+        ),
+      ),
+      child: Text(
+        cat,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: onDarkBg ? Colors.white : MyTheme.accent,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +224,12 @@ class _PeerCardState extends State<_PeerCard>
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleSmall,
                         )),
+                        if (peer.category.trim().isNotEmpty)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 96),
+                            child: _buildCategoryBadge(peer.category)
+                                .marginOnly(left: 4, right: 4),
+                          ),
                       ]).marginOnly(top: isPortrait ? 0 : 2),
                       Row(
                         children: [
@@ -401,6 +438,19 @@ class _PeerCardState extends State<_PeerCard>
             top: 4,
             left: 12,
             child: Icon(Icons.key, size: 12, color: Colors.white),
+          ),
+        if (peer.category.trim().isNotEmpty)
+          Positioned(
+            top: 6,
+            left: _shouldBuildPasswordIcon(peer) ? 28 : 8,
+            right: 28,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: _buildCategoryBadge(peer.category, onDarkBg: true),
+              ),
+            ),
           ),
         if (colors.isNotEmpty)
           Positioned(
@@ -864,24 +914,45 @@ abstract class BasePeerCard extends StatelessWidget {
   MenuEntryBase<String> _renameAction(String id) {
     return MenuEntryButton<String>(
       childBuilder: (TextStyle? style) => Text(
-        translate('Rename'),
+        'Имя и категория',
         style: style,
       ),
       proc: () async {
-        String oldName = await _getAlias(id);
-        renameDialog(
+        final String oldName = await _getAlias(id);
+        final String oldCategory =
+            await bind.mainGetPeerOption(id: id, key: 'category');
+        final existingCats = <String>{
+          for (final p in [
+            ...gFFI.recentPeersModel.peers,
+            ...gFFI.favoritePeersModel.peers,
+            ...gFFI.lanPeersModel.peers,
+          ])
+            if (p.category.trim().isNotEmpty) p.category.trim(),
+        }.toList()
+          ..sort();
+        renameAndCategoryDialog(
             oldName: oldName,
-            onSubmit: (String newName) async {
-              if (newName != oldName) {
+            oldCategory: oldCategory,
+            suggestions: existingCats,
+            onSubmit: (String newName, String newCategory) async {
+              final changedName = newName != oldName;
+              final changedCat = newCategory != oldCategory;
+              if (!changedName && !changedCat) return;
+              if (changedName) {
                 if (tab == PeerTabIndex.ab) {
                   await gFFI.abModel.changeAlias(id: id, alias: newName);
-                  await bind.mainSetPeerAlias(id: id, alias: newName);
-                } else {
-                  await bind.mainSetPeerAlias(id: id, alias: newName);
-                  showToast(translate('Successful'));
-                  _update();
                 }
+                await bind.mainSetPeerAlias(id: id, alias: newName);
+                peer.alias = newName;
               }
+              if (changedCat) {
+                await bind.mainSetPeerOption(
+                    id: id, key: 'category', value: newCategory);
+                peer.category = newCategory;
+              }
+              peerCategoryVersion.value++;
+              showToast(translate('Successful'));
+              _update();
             });
       },
       padding: menuPadding,
@@ -1166,6 +1237,9 @@ class DiscoveredPeerCard extends BasePeerCard {
     menuItems.add(_wolAction(peer.id));
     if (isWindows) {
       menuItems.add(_createShortCutAction(peer.id));
+    }
+    if (isMobile || isDesktop || isWebDesktop) {
+      menuItems.add(_renameAction(peer.id));
     }
 
     if (!favs.contains(peer.id)) {

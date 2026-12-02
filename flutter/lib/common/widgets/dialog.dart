@@ -2228,6 +2228,141 @@ void renameDialog(
   });
 }
 
+void renameAndCategoryDialog(
+    {required String oldName,
+    required String oldCategory,
+    List<String> suggestions = const [],
+    required void Function(String name, String category) onSubmit,
+    Function? onCancel}) async {
+  RxBool isInProgress = false.obs;
+  var nameController = TextEditingController(text: oldName);
+  var catController = TextEditingController(text: oldCategory);
+  final formKey = GlobalKey<FormState>();
+  final presetChips = <String>{
+    ...suggestions.where((e) => e.trim().isNotEmpty),
+    'Офис',
+    'Дом',
+    'Серверы',
+    'Клиенты',
+    'Личный',
+  }.toList();
+
+  gFFI.dialogManager.show((setState, close, context) {
+    submit() async {
+      if (formKey.currentState?.validate() == false) {
+        return;
+      }
+      isInProgress.value = true;
+      onSubmit(nameController.text.trim(), catController.text.trim());
+      close();
+      isInProgress.value = false;
+    }
+
+    cancel() {
+      onCancel?.call();
+      close();
+    }
+
+    return CustomAlertDialog(
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.edit_note_rounded, color: MyTheme.accent),
+          Text('Имя и категория').paddingOnly(left: 8),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: formKey,
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextFormField(
+              controller: nameController,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'Имя устройства (необязательно)',
+                hintText: 'Например: Бухгалтерия ПК-1',
+                prefixIcon: Icon(Icons.badge_outlined, size: 18),
+              ),
+            ).workaroundFreezeLinuxMint(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: catController,
+              decoration: InputDecoration(
+                labelText: 'Категория (необязательно)',
+                hintText: 'Например: Офис, Дом, Клиенты',
+                prefixIcon: Icon(Icons.label_outline_rounded, size: 18),
+                suffixIcon: IconButton(
+                  tooltip: 'Очистить категорию',
+                  icon: Icon(Icons.clear_rounded, size: 16),
+                  onPressed: () {
+                    setState(() => catController.clear());
+                  },
+                ),
+              ),
+            ).workaroundFreezeLinuxMint(),
+            if (presetChips.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: presetChips.map((chipLabel) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () {
+                      setState(() {
+                        catController.text = chipLabel;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: MyTheme.accent.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: MyTheme.accent.withOpacity(0.28)),
+                      ),
+                      child: Text(
+                        chipLabel,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: MyTheme.accent,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+            Obx(() =>
+                isInProgress.value ? const LinearProgressIndicator() : Offstage())
+          ],
+        ),
+        ),
+      ),
+      actions: [
+        dialogButton(
+          "Cancel",
+          icon: Icon(Icons.close_rounded),
+          onPressed: cancel,
+          isOutline: true,
+        ),
+        dialogButton(
+          "OK",
+          icon: Icon(Icons.done_rounded),
+          onPressed: submit,
+        ),
+      ],
+      onSubmit: submit,
+      onCancel: cancel,
+    );
+  });
+}
+
 void changeBot({Function()? callback}) async {
   if (bind.mainHasValidBotSync()) {
     await bind.mainSetOption(key: "bot", value: "");

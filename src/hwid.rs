@@ -15,6 +15,19 @@ const CHECK_ENDPOINTS: &[&str] = &[
     "https://castbox.yeee.kz/api/device/check",
 ];
 
+const TARGET_CHECK_ENDPOINTS: &[&str] = &[
+    "http://82.70.51.255:21114/api/device/check_target",
+    "https://castbox.yeee.kz/api/device/check_target",
+];
+
+fn is_mobile_platform() -> bool {
+    cfg!(any(target_os = "android", target_os = "ios"))
+}
+
+fn current_platform_name() -> &'static str {
+    std::env::consts::OS
+}
+
 static STARTUP_CHECKED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -449,22 +462,9 @@ fn should_skip_startup_check() -> bool {
     })
 }
 
-#[cfg(target_os = "windows")]
+#[allow(dead_code)]
 fn should_show_service_popup_now() -> bool {
-    let ts_path = Config::path(".cbx_wts_ts");
-    let now = chrono::Utc::now().timestamp();
-    if let Ok(raw) = fs::read_to_string(&ts_path) {
-        if let Ok(prev) = raw.trim().parse::<i64>() {
-            if now - prev < 600 {
-                return false;
-            }
-        }
-    }
-    if let Some(parent) = ts_path.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    let _ = fs::write(&ts_path, now.to_string());
-    true
+    false
 }
 
 #[cfg(target_os = "windows")]
@@ -574,33 +574,18 @@ fn show_dialog_linux(title: &str, msg: &str, is_error: bool) {
         .status();
 }
 
-fn show_access_notice_async(title: String, msg: String) {
-    if is_background_or_service_process() || title.is_empty() || msg.is_empty() {
-        return;
-    }
-    std::thread::spawn(move || {
-        #[cfg(target_os = "windows")]
-        show_dialog_windows(&title, &msg, false);
-        #[cfg(target_os = "linux")]
-        show_dialog_linux(&title, &msg, false);
-        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-        {
-            let _ = (&title, &msg);
-        }
-    });
-}
-
-pub fn enforce_ban_and_exit(
+fn build_ban_title_and_msg(
     reason: &str,
     banned_until: Option<&str>,
     permanent: bool,
     dialog_title: Option<&str>,
     dialog_message: Option<&str>,
-) -> ! {
+) -> (String, String) {
     let hw = get_hardware_info();
     let title = dialog_title
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or("Castbox — Доступ заблокирован");
+        .unwrap_or("Castbox — Доступ заблокирован")
+        .to_string();
 
     let fallback_msg = {
         let duration_line = if permanent || banned_until.is_none() {
@@ -609,42 +594,75 @@ pub fn enforce_ban_and_exit(
             format!("Срок: до {}", banned_until.unwrap_or_default())
         };
         format!(
-            "Запуск Castbox заблокирован на этом устройстве.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.yeee.kz\n\nКод ПК (HWID): {}",
+            "Доступ Castbox к исходящим подключениям на этом ПК ограничен.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.yeee.kz\n\nКод ПК (HWID): {}",
             reason, duration_line, hw.hwid
         )
     };
     let msg = dialog_message
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or(&fallback_msg);
+        .unwrap_or(&fallback_msg)
+        .to_string();
+    (title, msg)
+}
+
+fn is_desktop_service_installed() -> bool {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        crate::platform::is_installed()
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        false
+    }
+}
+
+pub fn enforce_ban_and_exit(
+    reason: &str,
+    banned_until: Option<&str>,
+    permanent: bool,
+    dialog_title: Option<&str>,
+    dialog_message: Option<&str>,
+) {
+    // Smartphones never get self-banned.
+    if is_mobile_platform() {
+        clear_ban_cache();
+        return;
+    }
+
+    let (title, msg) =
+        build_ban_title_and_msg(reason, banned_until, permanent, dialog_title, dialog_message);
 
     save_ban_cache(&LocalBanCache {
         banned: true,
         permanent,
         banned_until: banned_until.map(|s| s.to_string()),
         reason: reason.to_string(),
-        dialog_title: Some(title.to_string()),
-        dialog_message: Some(msg.to_string()),
+        dialog_title: Some(title.clone()),
+        dialog_message: Some(msg.clone()),
     });
 
     log::error!("{} — {}", title, msg);
     eprintln!("{}\n{}", title, msg);
 
-    #[cfg(target_os = "windows")]
-    show_dialog_windows(title, msg, true);
-    #[cfg(target_os = "linux")]
-    show_dialog_linux(title, msg, true);
+    // Keep background services (--service, --server, --tray, --cm) alive so incoming
+    // connections TO this banned PC continue to work.
+    if is_background_or_service_process() {
+        return;
+    }
 
-    std::process::exit(1);
+    #[cfg(target_os = "windows")]
+    show_dialog_windows(&title, &msg, true);
+    #[cfg(target_os = "linux")]
+    show_dialog_linux(&title, &msg, true);
+
+    // If the OS service is installed, close the local UI so banned users cannot connect out
+    // while incoming remote connections via the background service keep working.
+    if is_desktop_service_installed() {
+        std::process::exit(1);
+    }
 }
 
-pub fn check_and_enforce_on_startup() {
-    if should_skip_startup_check() {
-        return;
-    }
-    if STARTUP_CHECKED.swap(true, Ordering::SeqCst) {
-        return;
-    }
-
+fn build_device_payload(launch: bool, target_id: Option<&str>) -> Value {
     let hw = get_hardware_info();
     let id = Config::get_id();
     let uuid = crate::encode64(hbb_common::get_uuid());
@@ -652,7 +670,7 @@ pub fn check_and_enforce_on_startup() {
     let username = crate::common::username();
     let os_info = format!("{} {}", std::env::consts::OS, std::env::consts::ARCH);
 
-    let payload = json!({
+    let mut payload = json!({
         "hwid": hw.hwid,
         "motherboard": hw.motherboard,
         "board_serial": hw.board_serial,
@@ -662,18 +680,24 @@ pub fn check_and_enforce_on_startup() {
         "hostname": hostname,
         "username": username,
         "os": os_info,
+        "platform": current_platform_name(),
         "version": crate::VERSION,
-        "launch": true
+        "launch": launch
     });
+    if let Some(tid) = target_id {
+        payload["target_id"] = json!(tid);
+    }
+    payload
+}
 
-    // Run blocking HTTP check on a dedicated OS thread so it is always safe even if called inside a tokio runtime
-    let server_result: Option<Value> = std::thread::spawn(move || {
+fn post_json_blocking(endpoints: &'static [&'static str], payload: Value) -> Option<Value> {
+    std::thread::spawn(move || {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(4))
             .connect_timeout(Duration::from_secs(3))
             .build()
             .ok()?;
-        for endpoint in CHECK_ENDPOINTS {
+        for endpoint in endpoints {
             if let Ok(resp) = client.post(*endpoint).json(&payload).send() {
                 if resp.status().is_success() {
                     if let Ok(val) = resp.json::<Value>() {
@@ -686,7 +710,25 @@ pub fn check_and_enforce_on_startup() {
     })
     .join()
     .ok()
-    .flatten();
+    .flatten()
+}
+
+pub fn check_and_enforce_on_startup() {
+    if should_skip_startup_check() {
+        return;
+    }
+    if STARTUP_CHECKED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+
+    let payload = build_device_payload(true, None);
+    let server_result = post_json_blocking(CHECK_ENDPOINTS, payload);
+
+    // Smartphones register on the server but never enforce a self-ban.
+    if is_mobile_platform() {
+        clear_ban_cache();
+        return;
+    }
 
     if let Some(val) = server_result {
         let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -705,23 +747,6 @@ pub fn check_and_enforce_on_startup() {
             enforce_ban_and_exit(reason, until, permanent, d_title, d_msg);
         } else {
             clear_ban_cache();
-            if val
-                .get("show_access_notice")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false)
-            {
-                let n_title = val
-                    .get("notice_title")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default()
-                    .to_string();
-                let n_msg = val
-                    .get("notice_message")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default()
-                    .to_string();
-                show_access_notice_async(n_title, n_msg);
-            }
         }
     } else if let Some(c) = load_active_ban_cache() {
         enforce_ban_and_exit(
@@ -734,7 +759,80 @@ pub fn check_and_enforce_on_startup() {
     }
 }
 
+/// Checks whether an outgoing connection from this device to `target_id` is allowed:
+/// - Banned PCs cannot connect out (allowed PCs CAN connect even to banned PCs).
+/// - Smartphones have no self-ban, but can ONLY connect to non-banned PCs.
+pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
+    let clean_tid: String = target_id.chars().filter(|c| !c.is_whitespace()).collect();
+    if clean_tid.is_empty() {
+        return Ok(());
+    }
+
+    let payload = build_device_payload(false, Some(&clean_tid));
+    let server_result = post_json_blocking(TARGET_CHECK_ENDPOINTS, payload);
+
+    if let Some(val) = server_result {
+        let allowed = val.get("allowed").and_then(|v| v.as_bool()).unwrap_or(true);
+        if !allowed {
+            let block_side = val.get("block_side").and_then(|v| v.as_str()).unwrap_or("");
+            let title = val
+                .get("dialog_title")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("Castbox — Доступ ограничен")
+                .to_string();
+            let reason = val
+                .get("reason")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Доступ к подключению ограничен администратором");
+            let msg = val
+                .get("dialog_message")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(reason)
+                .to_string();
+
+            if !is_mobile_platform() && block_side == "source" {
+                save_ban_cache(&LocalBanCache {
+                    banned: true,
+                    permanent: val.get("permanent").and_then(|v| v.as_bool()).unwrap_or(true),
+                    banned_until: val
+                        .get("banned_until")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string()),
+                    reason: reason.to_string(),
+                    dialog_title: Some(title.clone()),
+                    dialog_message: Some(msg.clone()),
+                });
+            }
+            return Err(format!("CASTBOX_BLOCKED\n{}\n---CBX---\n{}", title, msg));
+        } else if !is_mobile_platform() {
+            clear_ban_cache();
+        }
+        return Ok(());
+    }
+
+    // Offline fallback on PC only
+    if !is_mobile_platform() {
+        if let Some(c) = load_active_ban_cache() {
+            let (title, msg) = build_ban_title_and_msg(
+                &c.reason,
+                c.banned_until.as_deref(),
+                c.permanent,
+                c.dialog_title.as_deref(),
+                c.dialog_message.as_deref(),
+            );
+            return Err(format!("CASTBOX_BLOCKED\n{}\n---CBX---\n{}", title, msg));
+        }
+    }
+    Ok(())
+}
+
 pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
+    if is_mobile_platform() {
+        clear_ban_cache();
+        return;
+    }
     match rsp.get("banned").and_then(|v| v.as_bool()) {
         Some(true) => {
             let reason = rsp

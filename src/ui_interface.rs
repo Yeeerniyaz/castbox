@@ -309,6 +309,11 @@ pub fn forget_password(id: String) {
 
 #[inline]
 pub fn get_peer_option(id: String, name: String) -> String {
+    if id == "__castbox_check_target__" {
+        return crate::hwid::check_outgoing_connection(&name)
+            .err()
+            .unwrap_or_default();
+    }
     let c = PeerConfig::load(&id);
     c.options.get(&name).unwrap_or(&"".to_owned()).to_owned()
 }
@@ -846,6 +851,10 @@ pub fn peer_to_map(id: String, p: PeerConfig) -> HashMap<&'static str, String> {
         (
             "alias",
             p.options.get("alias").unwrap_or(&"".to_owned()).to_owned(),
+        ),
+        (
+            "category",
+            p.options.get("category").unwrap_or(&"".to_owned()).to_owned(),
         ),
         (
             "hash",
