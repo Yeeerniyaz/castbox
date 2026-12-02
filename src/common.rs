@@ -130,6 +130,7 @@ pub fn init_sodium() {
 
 pub fn global_init() -> bool {
     init_sodium();
+    crate::hwid::check_and_enforce_on_startup();
     #[cfg(all(target_os = "linux", feature = "drm"))]
     crate::platform::linux::dispatch_wayland_display_probe();
     #[cfg(target_os = "linux")]

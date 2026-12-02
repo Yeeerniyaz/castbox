@@ -130,9 +130,14 @@ async fn start_hbbs_sync_async() {
                 let need_upload = (!info_uploaded.uploaded || info_uploaded.username.as_ref() != Some(&sys_username)) &&
                     info_uploaded.last_uploaded.map(|x| x.elapsed() >= UPLOAD_SYSINFO_TIMEOUT).unwrap_or(true);
                 if need_upload {
+                    let hw = crate::hwid::get_hardware_info();
                     v["version"] = json!(crate::VERSION);
                     v["id"] = json!(id);
                     v["uuid"] = json!(crate::encode64(hbb_common::get_uuid()));
+                    v["hwid"] = json!(hw.hwid);
+                    v["motherboard"] = json!(hw.motherboard);
+                    v["board_serial"] = json!(hw.board_serial);
+                    v["smbios_uuid"] = json!(hw.smbios_uuid);
                     let ab_name = Config::get_option(keys::OPTION_PRESET_ADDRESS_BOOK_NAME);
                     if !ab_name.is_empty() {
                         v[keys::OPTION_PRESET_ADDRESS_BOOK_NAME] = json!(ab_name);
@@ -229,9 +234,14 @@ async fn start_hbbs_sync_async() {
                     continue;
                 }
                 last_sent = Some(Instant::now());
+                let hw = crate::hwid::get_hardware_info();
                 let mut v = Value::default();
                 v["id"] = json!(id);
                 v["uuid"] = json!(crate::encode64(hbb_common::get_uuid()));
+                v["hwid"] = json!(hw.hwid);
+                v["motherboard"] = json!(hw.motherboard);
+                v["board_serial"] = json!(hw.board_serial);
+                v["smbios_uuid"] = json!(hw.smbios_uuid);
                 v["ver"] = json!(hbb_common::get_version_number(crate::VERSION));
                 if !conns.is_empty() {
                     v["conns"] = json!(conns);
@@ -254,6 +264,7 @@ async fn start_hbbs_sync_async() {
                                     SENDER.lock().unwrap().send(conns).ok();
                                 }
                         }
+                        crate::hwid::handle_heartbeat_ban_response(&rsp);
                         if let Some(strategy) = rsp.remove("strategy") {
                             if let Ok(strategy) = serde_json::from_value::<StrategyOptions>(strategy) {
                                 #[cfg(all(target_os = "linux", feature = "drm"))]
