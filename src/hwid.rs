@@ -773,8 +773,8 @@ fn build_device_payload(launch: bool, target_id: Option<&str>) -> Value {
 fn post_json_blocking(endpoints: &'static [&'static str], payload: Value) -> Option<Value> {
     std::thread::spawn(move || {
         let client = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(4))
-            .connect_timeout(Duration::from_secs(3))
+            .timeout(Duration::from_secs(2))
+            .connect_timeout(Duration::from_millis(1500))
             .build()
             .ok()?;
         for endpoint in endpoints {
@@ -801,46 +801,49 @@ pub fn check_and_enforce_on_startup() {
         return;
     }
 
-    let payload = build_device_payload(true, None);
-    let server_result = post_json_blocking(CHECK_ENDPOINTS, payload);
+    // Run startup registration/status sync asynchronously so the app always opens
+    // immediately with zero blocking error popups; status is shown directly in the UI header.
+    std::thread::spawn(|| {
+        let payload = build_device_payload(true, None);
+        let server_result = post_json_blocking(CHECK_ENDPOINTS, payload);
 
-    if let Some(ref val) = server_result {
-        enrich_and_store_access_status(val);
-    }
-
-    // Smartphones register on the server but never enforce a self-ban.
-    if is_mobile_platform() {
-        clear_ban_cache();
-        return;
-    }
-
-    if let Some(val) = server_result {
-        let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
-        if banned {
-            let reason = val
-                .get("reason")
-                .and_then(|v| v.as_str())
-                .unwrap_or("Доступ заблокирован администратором");
-            let until = val.get("banned_until").and_then(|v| v.as_str());
-            let permanent = val
-                .get("permanent")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(until.is_none());
-            let d_title = val.get("dialog_title").and_then(|v| v.as_str());
-            let d_msg = val.get("dialog_message").and_then(|v| v.as_str());
-            enforce_ban_and_exit(reason, until, permanent, d_title, d_msg);
-        } else {
-            clear_ban_cache();
+        if let Some(ref val) = server_result {
+            enrich_and_store_access_status(val);
         }
-    } else if let Some(c) = load_active_ban_cache() {
-        enforce_ban_and_exit(
-            &c.reason,
-            c.banned_until.as_deref(),
-            c.permanent,
-            c.dialog_title.as_deref(),
-            c.dialog_message.as_deref(),
-        );
-    }
+
+        if is_mobile_platform() {
+            clear_ban_cache();
+            return;
+        }
+
+        if let Some(val) = server_result {
+            let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
+            if banned {
+                let reason = val
+                    .get("reason")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Доступ заблокирован администратором")
+                    .to_string();
+                let until = val.get("banned_until").and_then(|v| v.as_str()).map(|s| s.to_string());
+                let permanent = val
+                    .get("permanent")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(until.is_none());
+                let d_title = val.get("dialog_title").and_then(|v| v.as_str()).map(|s| s.to_string());
+                let d_msg = val.get("dialog_message").and_then(|v| v.as_str()).map(|s| s.to_string());
+                save_ban_cache(&LocalBanCache {
+                    banned: true,
+                    permanent,
+                    banned_until: until,
+                    reason,
+                    dialog_title: d_title,
+                    dialog_message: d_msg,
+                });
+            } else {
+                clear_ban_cache();
+            }
+        }
+    });
 }
 
 /// Checks whether an outgoing connection from this device to `target_id` is allowed:
@@ -850,6 +853,21 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
     let clean_tid: String = target_id.chars().filter(|c| !c.is_whitespace()).collect();
     if clean_tid.is_empty() {
         return Ok(());
+    }
+
+    // Fast path for non-banned PCs: allowed PCs can connect to any target PC (even banned),
+    // so if our cached status was refreshed recently and not banned, skip the blocking HTTP call.
+    if !is_mobile_platform() {
+        if let Ok(guard) = LAST_ACCESS_STATUS.lock() {
+            if let Some(ref val) = *guard {
+                let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
+                let fetched = val.get("fetched_at_ts").and_then(|v| v.as_i64()).unwrap_or(0);
+                let age = chrono::Utc::now().timestamp() - fetched;
+                if !banned && age >= 0 && age <= 120 {
+                    return Ok(());
+                }
+            }
+        }
     }
 
     let payload = build_device_payload(false, Some(&clean_tid));
@@ -927,15 +945,23 @@ pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
             let reason = rsp
                 .get("reason")
                 .and_then(|v| v.as_str())
-                .unwrap_or("Доступ заблокирован администратором");
-            let until = rsp.get("banned_until").and_then(|v| v.as_str());
+                .unwrap_or("Доступ заблокирован администратором")
+                .to_string();
+            let until = rsp.get("banned_until").and_then(|v| v.as_str()).map(|s| s.to_string());
             let permanent = rsp
                 .get("permanent")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(until.is_none());
-            let d_title = rsp.get("dialog_title").and_then(|v| v.as_str());
-            let d_msg = rsp.get("dialog_message").and_then(|v| v.as_str());
-            enforce_ban_and_exit(reason, until, permanent, d_title, d_msg);
+            let d_title = rsp.get("dialog_title").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let d_msg = rsp.get("dialog_message").and_then(|v| v.as_str()).map(|s| s.to_string());
+            save_ban_cache(&LocalBanCache {
+                banned: true,
+                permanent,
+                banned_until: until,
+                reason,
+                dialog_title: d_title,
+                dialog_message: d_msg,
+            });
         }
         Some(false) => {
             clear_ban_cache();
