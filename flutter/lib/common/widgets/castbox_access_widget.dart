@@ -442,31 +442,9 @@ class CastboxBrandEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.30),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF7C5CFF), Color(0xFF4F46E5), Color(0xFF0ED3A5)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C5CFF).withOpacity(0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Icon(
-          Icons.cast_connected_rounded,
-          color: Colors.white,
-          size: size * 0.56,
-        ),
-      ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.24),
+      child: loadIcon(size),
     );
   }
 }
