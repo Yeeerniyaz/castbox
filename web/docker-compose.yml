@@ -1,0 +1,10 @@
+services:
+  castbox-web:
+    image: nginx:alpine
+    container_name: castbox-web
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./html:/usr/share/nginx/html:ro

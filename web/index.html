@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Castbox — Быстрый удалённый рабочий стол</title>
+  <meta name="description" content="Castbox — современный, быстрый и защищённый клиент удалённого рабочего стола для Windows, Android и Linux без аккаунтов и лишних настроек." />
+  <link rel="canonical" href="https://castbox.yeee.kz/" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+  <link rel="icon" type="image/png" href="/assets/icon.png" />
+  <style>
+    :root {
+      --bg: #F6F8FC;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5FF;
+      --ink: #0B1221;
+      --muted: #5B677D;
+      --dim: #94A3B8;
+      --blue: #1E5EFF;
+      --blue-hover: #1448D4;
+      --blue-soft: rgba(30, 94, 255, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.08);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    html, body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(900px 460px at 15% -120px, rgba(30, 94, 255, 0.12), transparent 70%),
+        radial-gradient(760px 420px at 90% -80px, rgba(14, 165, 233, 0.10), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Topbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+      background: rgba(246, 248, 252, 0.85);
+      backdrop-filter: blur(14px);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 68px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+    .logo img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(30, 94, 255, 0.25);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-links a {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover {
+      background: rgba(15, 23, 42, 0.05);
+      color: var(--ink);
+    }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--blue);
+      color: #fff !important;
+      padding: 9px 18px !important;
+      border-radius: 11px;
+      font-weight: 700 !important;
+      box-shadow: 0 6px 18px rgba(30, 94, 255, 0.24);
+    }
+    .nav-cta:hover {
+      background: var(--blue-hover) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 42px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 42px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 4px var(--emerald-soft);
+    }
+    h1 {
+      font-size: clamp(34px, 4.6vw, 52px);
+      font-weight: 850;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+    .hero-sub {
+      font-size: 16.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 520px;
+      margin-bottom: 26px;
+    }
+    .hero-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-bottom: 28px;
+    }
+    .hero-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .hero-check svg {
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-big {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 13px 24px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      border: 1px solid transparent;
+    }
+    .btn-big.primary {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(30, 94, 255, 0.28);
+    }
+    .btn-big.primary:hover {
+      background: var(--blue-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(30, 94, 255, 0.34);
+    }
+    .btn-big.secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-big.secondary:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-1px);
+    }
+
+    /* Interactive App Preview Mockup */
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .win-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+    }
+    .win-dots { display: flex; gap: 7px; }
+    .win-dots span { width: 11px; height: 11px; border-radius: 50%; background: #CBD5E1; }
+    .win-dots span:nth-child(1) { background: #FDA4AF; }
+    .win-dots span:nth-child(2) { background: #FCD34D; }
+    .win-dots span:nth-child(3) { background: #6EE7B7; }
+    .win-title { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .win-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .id-box {
+      background: linear-gradient(135deg, #F1F5FF 0%, #EEF2FF 100%);
+      border: 1px solid #DBEAFE;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .id-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .id-num { font-family: var(--mono); font-size: 24px; font-weight: 800; color: var(--blue); letter-spacing: 0.04em; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #BBF7D0;
+      color: var(--emerald);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .conn-bar {
+      display: flex;
+      gap: 8px;
+    }
+    .conn-bar .fake-in {
+      flex: 1;
+      background: #F8FAFC;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .conn-bar .fake-go {
+      background: var(--blue);
+      color: #fff;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .saved-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .saved-peer {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #FCFDFE;
+    }
+    .saved-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .saved-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .cat-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .cat-tag.green {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .saved-id { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+    /* Downloads Grid Section */
+    .section {
+      margin: 46px 0;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .section-head h2 {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .section-head p {
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .dl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .dl-card:hover {
+      border-color: #93C5FD;
+      box-shadow: 0 12px 30px rgba(30, 94, 255, 0.08);
+    }
+    .dl-card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .os-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dl-card-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .dl-card-sub { font-size: 12.5px; color: var(--muted); }
+    .dl-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #F8FAFC;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      transition: all 0.15s ease;
+    }
+    .dl-btn:hover {
+      background: #EFF6FF;
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+    .dl-btn.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .dl-btn.primary:hover {
+      background: var(--blue-hover);
+      color: #fff;
+    }
+    .dl-btn .ext {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.07);
+    }
+    .dl-btn.primary .ext {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    /* CLI Copy Card */
+    .cli-box {
+      margin-top: 16px;
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .cli-box code {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #93C5FD;
+      word-break: break-all;
+    }
+    .cli-copy {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .cli-copy:hover {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .feat-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .feat-card h3 {
+      font-size: 16px;
+      font-weight: 750;
+      margin-bottom: 6px;
+    }
+    .feat-card p {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Security & Privacy Docs Summary */
+    .doc-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .doc-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .doc-card-head h3 {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .doc-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+    }
+    .doc-link:hover { background: #DBEAFE; }
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .doc-list b { color: var(--ink); }
+    .key-note {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    /* Support Strip */
+    .support-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .support-bar h3 { font-size: 16px; font-weight: 800; margin-bottom: 3px; }
+    .support-bar p { font-size: 13.5px; color: var(--muted); }
+    .support-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sup-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: #F8FAFC;
+      transition: all 0.15s;
+    }
+    .sup-btn:hover { border-color: var(--blue); color: var(--blue); background: #EFF6FF; }
+
+    footer {
+      margin-top: 42px;
+      padding: 26px 0 38px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .foot-links a:hover { color: var(--blue); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
+      .dl-grid, .features-grid, .doc-panels { grid-template-columns: 1fr; }
+      .nav-links .hide-mobile { display: none; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 0 16px; }
+      .hero-actions { flex-direction: column; }
+      .btn-big { width: 100%; }
+      .saved-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="logo">
+        <img src="/assets/icon.svg" alt="Castbox" />
+        <span>Castbox</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" class="hide-mobile">Возможности</a>
+        <a href="/security" class="hide-mobile">Безопасность</a>
+        <a href="/privacy" class="hide-mobile">Конфиденциальность</a>
+        <a href="#download" class="nav-cta">Скачать v1.5.3</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="pill">
+          <span class="pill-dot"></span>
+          Castbox v1.5.3 · Windows · Android · Linux
+        </div>
+        <h1>Удалённый доступ без аккаунтов и паролей входа</h1>
+        <p class="hero-sub">
+          Лёгкий и быстрый клиент для подключения к ПК и смартфонам. Запускается сразу, сохраняет устройства локально с вашими <b>именами и категориями</b>.
+        </p>
+        <div class="hero-checks">
+          <span class="hero-check">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>
+            Без регистрации и логинов
+          </span>
+          <span class="hero-check">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>
+            Имена и категории контактов
+          </span>
+          <span class="hero-check">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>
+            Шифрование Ed25519
+          </span>
+        </div>
+        <div class="hero-actions">
+          <a href="#download" class="btn-big primary" id="heroAutoBtn">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="heroAutoLabel">Скачать Castbox</span>
+          </a>
+          <a href="#features" class="btn-big secondary">Как это работает</a>
+        </div>
+      </div>
+
+      <!-- Clean Preview Window -->
+      <div class="preview-card">
+        <div class="win-top">
+          <div class="win-dots"><span></span><span></span><span></span></div>
+          <div class="win-title">Castbox · Локальные устройства</div>
+          <div style="width:44px"></div>
+        </div>
+        <div class="win-body">
+          <div class="id-box">
+            <div>
+              <div class="id-lbl">Ваш Castbox ID</div>
+              <div class="id-num">113 641 646</div>
+            </div>
+            <div class="status-pill">● Готов к приёму</div>
+          </div>
+          <div class="conn-bar">
+            <div class="fake-in">Введите ID для подключения...</div>
+            <div class="fake-go">Подключить</div>
+          </div>
+          <div class="saved-list">
+            <div class="saved-peer">
+              <div class="saved-top">
+                <span class="saved-name">Бухгалтерия ПК-1</span>
+                <span class="cat-tag">Офис</span>
+              </div>
+              <div class="saved-id">ID 849 210 344 · Онлайн</div>
+            </div>
+            <div class="saved-peer">
+              <div class="saved-top">
+                <span class="saved-name">Домашний стенд</span>
+                <span class="cat-tag green">Дом</span>
+              </div>
+              <div class="saved-id">ID 502 184 912 · Онлайн</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section class="section" id="download">
+      <div class="section-head">
+        <div>
+          <h2>Скачать Castbox</h2>
+          <p>Выберите вашу платформу и удобный формат установки</p>
+        </div>
+      </div>
+
+      <div class="dl-grid">
+        <!-- Windows -->
+        <div class="dl-card">
+          <div class="dl-card-head">
+            <div class="os-ico">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4v7.1H3V5.5zm8.6-1.3L21 2.8v8.7h-9.4V4.2zM3 12.6h7.5v7.1L3 18.6v-6zm8.6 0H21v8.7l-9.4-1.4v-7.3z"/></svg>
+            </div>
+            <div>
+              <div class="dl-card-title">Windows 10 / 11</div>
+              <div class="dl-card-sub">64-bit · с фоновой службой</div>
+            </div>
+          </div>
+          <div class="dl-btn-group">
+            <a href="/downloads/Castbox-1.5.3-Windows-x64.exe" download class="dl-btn primary">
+              <span>Установщик Windows</span>
+              <span class="ext">.exe</span>
+            </a>
+            <a href="/downloads/Castbox-Windows.zip" download class="dl-btn">
+              <span>Портативный архив</span>
+              <span class="ext">.zip</span>
+            </a>
+            <a href="/downloads/Castbox-1.5.3-Windows-x64.msi" download class="dl-btn">
+              <span>Корпоративный пакет</span>
+              <span class="ext">.msi</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Android -->
+        <div class="dl-card">
+          <div class="dl-card-head">
+            <div class="os-ico" style="background:var(--emerald-soft); color:var(--emerald);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            </div>
+            <div>
+              <div class="dl-card-title">Android</div>
+              <div class="dl-card-sub">Смартфоны и планшеты (ARM64)</div>
+            </div>
+          </div>
+          <div class="dl-btn-group">
+            <a href="/downloads/Castbox-1.5.3-Android-arm64.apk" download class="dl-btn primary" style="background:var(--emerald); border-color:var(--emerald);">
+              <span>Скачать приложение</span>
+              <span class="ext">.apk</span>
+            </a>
+          </div>
+          <div style="font-size:12.5px; color:var(--muted); background:#F8FAFC; border:1px solid var(--border); padding:10px 12px; border-radius:10px;">
+            Управляйте компьютерами с телефона — без регистрации, с сохранением имён и категорий.
+          </div>
+        </div>
+
+        <!-- Linux -->
+        <div class="dl-card">
+          <div class="dl-card-head">
+            <div class="os-ico" style="background:#FFF7ED; color:#EA580C;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <div>
+              <div class="dl-card-title">Linux (Ubuntu / Debian)</div>
+              <div class="dl-card-sub">x86_64 · служба castbox.service</div>
+            </div>
+          </div>
+          <div class="dl-btn-group">
+            <a href="/downloads/Castbox-1.5.3-Linux-x64.deb" download class="dl-btn primary">
+              <span>Пакет Debian / Ubuntu</span>
+              <span class="ext">.deb</span>
+            </a>
+          </div>
+          <div style="font-size:12.5px; color:var(--muted); background:#F8FAFC; border:1px solid var(--border); padding:10px 12px; border-radius:10px;">
+            Нативная системная служба <code>castbox.service</code> с поддержкой Wayland (libdrmtap) и X11.
+          </div>
+        </div>
+      </div>
+
+      <div class="cli-box">
+        <code>curl -fsSL https://castbox.yeee.kz/install.sh | sudo bash</code>
+        <button class="cli-copy" onclick="copyCli(this)">Скопировать команду</button>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="section-head">
+        <div>
+          <h2>Продумано для ежедневной работы</h2>
+          <p>Никаких облачных аккаунтов — все списки устройств и категории хранятся у вас</p>
+        </div>
+      </div>
+      <div class="features-grid">
+        <div class="feat-card">
+          <div class="feat-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          </div>
+          <h3>Имена и категории</h3>
+          <p>Сохраняйте понятные названия и теги для каждого компьютера прямо в клиенте и фильтруйте список одним кликом.</p>
+        </div>
+        <div class="feat-card" id="x11-required">
+          <div class="feat-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <h3>Плавность до 60 FPS</h3>
+          <p>Аппаратное кодирование, общий буфер обмена, передача файлов и гибкая настройка качества под слабый канал.</p>
+        </div>
+        <div class="feat-card" id="login-screen">
+          <div class="feat-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Доступ до входа в ОС</h3>
+          <p>Системная служба Windows и <code>castbox.service</code> в Linux запускаются с системой и позволяют войти даже после перезагрузки.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Privacy -->
+    <section class="section" id="security">
+      <div class="doc-panels">
+        <div class="doc-card">
+          <div class="doc-card-head">
+            <h3>Безопасность</h3>
+            <a href="/security" class="doc-link">Подробнее →</a>
+          </div>
+          <div class="doc-list">
+            <div><b>1. Сквозное шифрование:</b> обмен ключами Ed25519 и поток Curve25519 / XSalsa20-Poly1305 от устройства к устройству.</div>
+            <div><b>2. Контроль доступа:</b> разовый или постоянный пароль, ручное подтверждение экрана и режим Privacy Mode.</div>
+            <div><b>3. Изолированный сервер:</b> жесткая привязка клиента к проверенному публичному ключу узла.</div>
+          </div>
+          <div class="key-note">Ed25519: iloXtqT5jHrRhI64vEz3UKJB8rI6ADjWafAS5kWE0h4=</div>
+        </div>
+
+        <div class="doc-card" id="privacy">
+          <div class="doc-card-head">
+            <h3>Конфиденциальность</h3>
+            <a href="/privacy" class="doc-link">Политика →</a>
+          </div>
+          <div class="doc-list">
+            <div><b>1. Без учётных записей:</b> мы не просим email, логин и не храним облачные адресные книги пользователей.</div>
+            <div><b>2. Без записи сеансов:</b> видеопоток экрана, буфер обмена и передаваемые файлы не сохраняются на сервере.</div>
+            <div><b>3. Локальное хранение:</b> ваши сохранённые имена, категории и параметры живут только на вашем устройстве.</div>
+          </div>
+          <div class="key-note" id="terms">Редакция Castbox v1.5.3 · <a href="/privacy#terms" style="color:var(--blue);font-weight:700;">Условия использования</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contacts -->
+    <section class="section">
+      <div class="support-bar">
+        <div>
+          <h3>Поддержка и вопросы</h3>
+          <p>Если нужна помощь с настройкой или продлением доступа — свяжитесь напрямую.</p>
+        </div>
+        <div class="support-btns">
+          <a href="https://t.me/yeeeerniyaz" target="_blank" rel="noopener" class="sup-btn">Telegram @yeeeerniyaz</a>
+          <a href="https://wa.me/77066066323" target="_blank" rel="noopener" class="sup-btn">WhatsApp / +7 706 606 63 23</a>
+        </div>
+      </div>
+    </section>
+
+    <footer id="about">
+      <span>Castbox v1.5.3 · castbox.yeee.kz</span>
+      <div class="foot-links">
+        <a href="#download">Скачать</a>
+        <a href="/security">Безопасность</a>
+        <a href="/privacy">Конфиденциальность</a>
+        <a href="/privacy#terms">Условия (EULA)</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function detectPlatformHero() {
+      var ua = (navigator.userAgent || '').toLowerCase();
+      var btn = document.getElementById('heroAutoBtn');
+      var lbl = document.getElementById('heroAutoLabel');
+      if (!btn || !lbl) return;
+      if (ua.indexOf('android') !== -1) {
+        btn.href = '/downloads/Castbox-1.5.3-Android-arm64.apk';
+        btn.setAttribute('download', '');
+        lbl.textContent = 'Скачать для Android (.apk)';
+      } else if (ua.indexOf('linux') !== -1 && ua.indexOf('android') === -1) {
+        btn.href = '/downloads/Castbox-1.5.3-Linux-x64.deb';
+        btn.setAttribute('download', '');
+        lbl.textContent = 'Скачать для Linux (.deb)';
+      } else if (ua.indexOf('windows') !== -1) {
+        btn.href = '/downloads/Castbox-1.5.3-Windows-x64.exe';
+        btn.setAttribute('download', '');
+        lbl.textContent = 'Скачать для Windows (.exe)';
+      }
+    })();
+
+    function copyCli(btn) {
+      navigator.clipboard.writeText('curl -fsSL https://castbox.yeee.kz/install.sh | sudo bash').then(function() {
+        var orig = btn.textContent;
+        btn.textContent = '✓ Скопировано';
+        setTimeout(function() { btn.textContent = orig; }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
