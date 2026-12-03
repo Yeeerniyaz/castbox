@@ -4,7 +4,7 @@
   "tag": "castbox-v1.5.3",
   "repo": "Yeeerniyaz/castbox",
   "releaseUrl": "https://github.com/Yeeerniyaz/castbox/releases/tag/castbox-v1.5.3",
-  "updatedAt": "2026-12-03T00:00:00Z",
+  "updatedAt": "2026-12-03T12:03:00Z",
   "platforms": [
     {
       "id": "windows",
@@ -12,30 +12,13 @@
       "arch": "x64 (Windows 10 / 11)",
       "requirements": "Windows 10/11 64-bit, права администратора для службы",
       "primary": {
-        "label": "Windows (.exe)",
-        "fileName": "Castbox-1.5.3-Windows-x64.exe",
-        "githubAssetPattern": "x86_64.exe",
-        "url": "https://castbox.yeee.kz/downloads/Castbox-1.5.3-Windows-x64.exe",
-        "sizeBytes": 26177200,
-        "sha256": "74a5fe1435d03e1b165af894affff14e1117287ae9feddbacca9fab66f7d5d6c"
+        "label": "Windows (.zip · MSI)",
+        "fileName": "Castbox-Windows.zip",
+        "url": "https://github.com/Yeeerniyaz/castbox/releases/download/castbox-v1.5.3/Castbox-Windows.zip",
+        "sizeBytes": 26196762,
+        "sha256": "95666bcda3f8864a245236e0cf9b0b22207f501e566991df6ed77c4d5d3271f9"
       },
-      "alternatives": [
-        {
-          "label": "Пакет с сертификатом (.zip)",
-          "fileName": "Castbox-Windows.zip",
-          "url": "https://castbox.yeee.kz/downloads/Castbox-Windows.zip",
-          "sizeBytes": 78167611,
-          "sha256": "362ead8fc57e3d44f084c6e374ff2e6760854d0a4e6247d465b915aecf63e604"
-        },
-        {
-          "label": "Установщик MSI (.msi)",
-          "fileName": "Castbox-1.5.3-Windows-x64.msi",
-          "githubAssetPattern": "x86_64.msi",
-          "url": "https://castbox.yeee.kz/downloads/Castbox-1.5.3-Windows-x64.msi",
-          "sizeBytes": 26734592,
-          "sha256": "f9f75c1adf2e0fbcac613c915905ce4565e3fc2cff24edf613e8d628ddc65343"
-        }
-      ]
+      "alternatives": []
     },
     {
       "id": "android",
@@ -45,10 +28,9 @@
       "primary": {
         "label": "Android (.apk)",
         "fileName": "Castbox-1.5.3-Android-arm64.apk",
-        "githubAssetPattern": "aarch64.apk",
-        "url": "https://castbox.yeee.kz/downloads/Castbox-1.5.3-Android-arm64.apk",
-        "sizeBytes": 31142609,
-        "sha256": "45bfab121d32df430fb09c21e0bc66b278c52c17384b1dd8724e13988ab5325e"
+        "url": "https://github.com/Yeeerniyaz/castbox/releases/download/castbox-v1.5.3/Castbox-1.5.3-Android-arm64.apk",
+        "sizeBytes": 31019458,
+        "sha256": "216065e78ed7b240603e758f3bcc92336876ad328e79dcdb4b8ff48d0de4cb53"
       },
       "alternatives": []
     },
@@ -60,7 +42,6 @@
       "primary": {
         "label": "Linux (.deb)",
         "fileName": "Castbox-1.5.3-Linux-x64.deb",
-        "githubAssetPattern": "x86_64.deb",
         "url": "https://castbox.yeee.kz/downloads/Castbox-1.5.3-Linux-x64.deb",
         "sizeBytes": 34810562,
         "sha256": "ac27744b20f865592584feccbeb8780dcc4ef69feb87b93471bcce045544c870"

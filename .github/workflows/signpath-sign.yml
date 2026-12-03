@@ -1,0 +1,50 @@
+name: SignPath Windows Release Signing
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to sign (e.g. castbox-v1.5.3)"
+        required: true
+        default: "castbox-v1.5.3"
+
+permissions:
+  contents: write
+
+jobs:
+  sign-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Download unsigned MSI from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          gh release download "${{ inputs.release_tag }}" --pattern "*x86_64.msi" --dir dist --clobber
+          Get-ChildItem dist
+
+      - name: Submit signing request to SignPath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: castbox
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: msi-installer
+          input-artifact-path: dist/castbox-1.5.3-x86_64.msi
+          output-artifact-path: dist/Castbox-1.5.3-Windows-x64.msi
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 600
+
+      - name: Package signed MSI into Castbox-Windows.zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/Castbox-1.5.3-Windows-x64.msi -DestinationPath dist/Castbox-Windows.zip -Force
+
+      - name: Upload signed Windows artifacts to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh release upload "${{ inputs.release_tag }}" dist/Castbox-1.5.3-Windows-x64.msi dist/Castbox-Windows.zip --clobber
