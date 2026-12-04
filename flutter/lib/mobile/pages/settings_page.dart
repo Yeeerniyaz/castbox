@@ -1097,6 +1097,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 ),
                 leading: Icon(Icons.perm_identity)),
             SettingsTile(
+              title: Text('Based on RustDesk (GNU AGPL-3.0)'),
+              onPressed: (context) =>
+                  launchUrlString('https://github.com/rustdesk/rustdesk'),
+              leading: Icon(Icons.code),
+            ),
+            SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>
                   launchUrlString('https://castbox.yeee.kz/#privacy'),

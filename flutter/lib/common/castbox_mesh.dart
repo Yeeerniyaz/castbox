@@ -32,8 +32,44 @@ class CastboxMesh {
         await _trySpawnSidecar();
         await Future.delayed(const Duration(seconds: 4));
       }
+      // The agent holds no secrets: it needs our HWID to request a short-lived
+      // mesh key from the server (after the server-side licence check).
+      for (var i = 0; i < 6; i++) {
+        if (await _pushIdentity()) break;
+        await Future.delayed(const Duration(seconds: 5));
+      }
       await _registerSelf();
     } catch (_) {}
+  }
+
+  static Future<String> _localHwid() async {
+    try {
+      final raw = await bind.mainGetPeerOption(id: '__castbox_access_status__', key: '');
+      if (raw.trim().startsWith('{')) {
+        final parsed = jsonDecode(raw);
+        if (parsed is Map) return (parsed['hwid'] ?? '').toString().trim();
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  static Future<bool> _pushIdentity() async {
+    final hwid = await _localHwid();
+    if (hwid.isEmpty) return false;
+    final myId = (await bind.mainGetMyId()).replaceAll(' ', '').trim();
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+    try {
+      final req = await client.postUrl(Uri.parse('$_localApi/identity'));
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode({'hwid': hwid, 'id': myId}));
+      final resp = await req.close().timeout(const Duration(seconds: 3));
+      await resp.drain<void>();
+      return resp.statusCode == 200;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
   }
 
   static Future<bool> _isAgentAlive() async {
@@ -102,6 +138,7 @@ class CastboxMesh {
         'castbox_id': myId,
         'mesh_ip': meshIp,
         'hostname': hostname,
+        'hwid': await _localHwid(),
       }));
       final regResp = await regReq.close().timeout(const Duration(seconds: 4));
       await regResp.drain<void>();

@@ -248,6 +248,9 @@ async fn start_hbbs_sync_async() {
                 if !conns.is_empty() {
                     v["conns"] = json!(conns);
                 }
+                if let Some(active_tid) = crate::hwid::get_active_target_id() {
+                    v["active_target_id"] = json!(active_tid);
+                }
                 let modified_at = LocalConfig::get_option("strategy_timestamp").parse::<i64>().unwrap_or(0);
                 v["modified_at"] = json!(modified_at);
                 let response = crate::post_request(url.clone(), v.to_string(), "").await;

@@ -54,6 +54,23 @@ struct LocalBanCache {
 lazy_static::lazy_static! {
     static ref CACHED_HWINFO: HardwareInfo = collect_hardware_info();
     static ref LAST_ACCESS_STATUS: Mutex<Option<Value>> = Mutex::new(None);
+    static ref ACTIVE_TARGET_ID: Mutex<Option<String>> = Mutex::new(None);
+}
+
+pub fn set_active_target_id(target_id: Option<String>) {
+    let cleaned = target_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if let Ok(mut guard) = ACTIVE_TARGET_ID.lock() {
+        *guard = cleaned;
+    }
+}
+
+pub fn get_active_target_id() -> Option<String> {
+    ACTIVE_TARGET_ID
+        .lock()
+        .ok()
+        .and_then(|g| g.clone())
 }
 
 fn enrich_and_store_access_status(val: &Value) {
@@ -855,21 +872,8 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
         return Ok(());
     }
 
-    // Fast path for non-banned PCs: allowed PCs can connect to any target PC (even banned),
-    // so if our cached status was refreshed recently and not banned, skip the blocking HTTP call.
-    if !is_mobile_platform() {
-        if let Ok(guard) = LAST_ACCESS_STATUS.lock() {
-            if let Some(ref val) = *guard {
-                let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
-                let fetched = val.get("fetched_at_ts").and_then(|v| v.as_i64()).unwrap_or(0);
-                let age = chrono::Utc::now().timestamp() - fetched;
-                if !banned && age >= 0 && age <= 120 {
-                    return Ok(());
-                }
-            }
-        }
-    }
-
+    // Always verify outgoing connections against the server Control Plane so that
+    // active licence status, revocations, and concurrent session limits are enforced.
     let payload = build_device_payload(false, Some(&clean_tid));
     let server_result = post_json_blocking(TARGET_CHECK_ENDPOINTS, payload);
 

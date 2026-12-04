@@ -28,7 +28,6 @@ import (
 
 const (
 	defaultControlURL = "https://mesh.castbox.yeee.kz"
-	defaultAuthKey    = "086052f8a4efa66c3cd431a3c13b2d82a4a1b991ea8aeb78"
 	defaultAPIBase    = "https://castbox.yeee.kz"
 	castboxDirectPort = 21118
 )
@@ -151,7 +150,69 @@ func detectLocalCastboxID() string {
 	return ""
 }
 
-func registerMeshPeer(apiBase, castboxID, meshIP, hostname string) error {
+// identity is the device identity pushed by the Castbox client (POST /identity)
+// or supplied via -hwid / CASTBOX_HWID. The agent holds NO secrets: a short-lived
+// ephemeral Headscale key is requested from the backend after a server-side
+// HWID + licence check.
+type identity struct {
+	mu   sync.RWMutex
+	hwid string
+	id   string
+	ch   chan struct{}
+}
+
+func (i *identity) set(hwid, id string) {
+	hwid = strings.TrimSpace(hwid)
+	id = strings.ReplaceAll(strings.TrimSpace(id), " ", "")
+	if hwid == "" {
+		return
+	}
+	i.mu.Lock()
+	i.hwid = hwid
+	if id != "" {
+		i.id = id
+	}
+	i.mu.Unlock()
+	select {
+	case i.ch <- struct{}{}:
+	default:
+	}
+}
+
+func (i *identity) get() (string, string) {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return i.hwid, i.id
+}
+
+var errEnrollDenied = fmt.Errorf("enrollment denied by server")
+
+// enrollMesh asks the backend for a short-lived ephemeral auth key.
+func enrollMesh(apiBase, hwid, castboxID, hostname string) (authKey, controlURL string, err error) {
+	body, _ := json.Marshal(map[string]string{"hwid": hwid, "id": castboxID, "hostname": hostname})
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Post(apiBase+"/api/mesh/enroll", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+	var out struct {
+		OK         bool   `json:"ok"`
+		AuthKey    string `json:"auth_key"`
+		ControlURL string `json:"control_url"`
+		Error      string `json:"error"`
+	}
+	_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&out)
+	if resp.StatusCode == http.StatusForbidden {
+		return "", "", fmt.Errorf("%w: %s", errEnrollDenied, out.Error)
+	}
+	if resp.StatusCode != http.StatusOK || !out.OK || out.AuthKey == "" {
+		return "", "", fmt.Errorf("enroll status %d %s", resp.StatusCode, out.Error)
+	}
+	return out.AuthKey, out.ControlURL, nil
+}
+
+func registerMeshPeer(apiBase, castboxID, meshIP, hostname, hwid string) error {
 	if castboxID == "" || meshIP == "" {
 		return fmt.Errorf("empty id or mesh_ip")
 	}
@@ -159,6 +220,7 @@ func registerMeshPeer(apiBase, castboxID, meshIP, hostname string) error {
 		"castbox_id": castboxID,
 		"mesh_ip":    meshIP,
 		"hostname":   hostname,
+		"hwid":       hwid,
 	})
 	client := &http.Client{Timeout: 8 * time.Second}
 	resp, err := client.Post(apiBase+"/api/mesh/register", "application/json", bytes.NewReader(body))
@@ -329,7 +391,7 @@ func bootMeshNode(hn, stateDir, controlURL, authKey, localCastbox string, logf f
 
 func main() {
 	controlURL := flag.String("control-url", defaultControlURL, "Headscale control URL")
-	authKey := flag.String("auth-key", defaultAuthKey, "Headscale pre-auth key")
+	hwidFlag := flag.String("hwid", os.Getenv("CASTBOX_HWID"), "Device HWID (can also be pushed via POST /identity)")
 	apiBase := flag.String("api-base", defaultAPIBase, "Castbox API base URL")
 	hostname := flag.String("hostname", "", "Node hostname (default OS hostname)")
 	castboxIDFlag := flag.String("castbox-id", "", "Explicit Castbox ID (auto-detected if empty)")
@@ -381,16 +443,40 @@ func main() {
 		logf(format, args...)
 	}
 
-	log.Printf("[castbox-mesh] Starting userspace WireGuard node %q -> %s", hn, *controlURL)
-	srv, meshLn, meshIP, err := bootMeshNode(hn, *stateDir, *controlURL, *authKey, *localCastbox, tsnetLogf)
-	if err != nil {
-		log.Fatalf("[castbox-mesh] Failed to connect to mesh: %v", err)
+	ident := &identity{ch: make(chan struct{}, 1)}
+	ident.set(*hwidFlag, *castboxIDFlag)
+	// obtainKey blocks until the device identity is known and the backend
+	// (after HWID + licence check) hands out an ephemeral key.
+	obtainKey := func() (string, string) {
+		for {
+			hwid, cid := ident.get()
+			if hwid == "" {
+				<-ident.ch
+				continue
+			}
+			if cid == "" {
+				cid = detectLocalCastboxID()
+			}
+			key, ctl, err := enrollMesh(*apiBase, hwid, cid, hn)
+			if err == nil {
+				if ctl == "" {
+					ctl = *controlURL
+				}
+				return key, ctl
+			}
+			log.Printf("[castbox-mesh] enroll failed: %v (retry in 30s)", err)
+			select {
+			case <-time.After(30 * time.Second):
+			case <-ident.ch:
+			}
+		}
 	}
-	rt.set(srv, meshLn, meshIP)
 
 	// Auto-detect Castbox ID and keep it registered in castbox.yeee.kz/api/mesh/register
 	var idMu sync.RWMutex
 	currentCastboxID := strings.TrimSpace(*castboxIDFlag)
+	var activeControl atomic.Value
+	activeControl.Store(*controlURL)
 	syncReg := func() {
 		_, curIP := rt.get()
 		if curIP == "" {
@@ -406,7 +492,7 @@ func main() {
 			}
 		}
 		if cid != "" {
-			if err := registerMeshPeer(*apiBase, cid, curIP, hn); err != nil {
+			if err := registerMeshPeer(*apiBase, cid, curIP, hn, func() string { h, _ := ident.get(); return h }()); err != nil {
 				log.Printf("[castbox-mesh] register %s -> %s err: %v", cid, curIP, err)
 			} else {
 				log.Printf("[castbox-mesh] Registered Castbox ID %s -> %s", cid, curIP)
@@ -429,7 +515,7 @@ func main() {
 		defer ticker.Stop()
 		nonRunning := 0
 		doRecover := func(reason string) {
-			if *authKey == "" || !recovering.CompareAndSwap(false, true) {
+			if !recovering.CompareAndSwap(false, true) {
 				return
 			}
 			defer recovering.Store(false)
@@ -440,7 +526,9 @@ func main() {
 			}
 			for {
 				pollErrCount.Store(0)
-				newSrv, newLn, newIP, berr := bootMeshNode(hn, *stateDir, *controlURL, *authKey, *localCastbox, tsnetLogf)
+				key, ctl := obtainKey()
+				activeControl.Store(ctl)
+				newSrv, newLn, newIP, berr := bootMeshNode(hn, *stateDir, ctl, key, *localCastbox, tsnetLogf)
 				if berr == nil {
 					rt.set(newSrv, newLn, newIP)
 					nonRunning = 0
@@ -486,6 +574,25 @@ func main() {
 					doRecover(fmt.Sprintf("Node state is %q (likely deleted on control server)", st.BackendState))
 				}
 			}
+		}
+	}()
+
+	// Initial boot runs in the background so the local API (incl. POST /identity) is
+	// available while we wait for the device identity and a server-issued key.
+	go func() {
+		for {
+			key, ctl := obtainKey()
+			activeControl.Store(ctl)
+			log.Printf("[castbox-mesh] Starting userspace WireGuard node %q -> %s", hn, ctl)
+			srv, meshLn, meshIP, err := bootMeshNode(hn, *stateDir, ctl, key, *localCastbox, tsnetLogf)
+			if err != nil {
+				log.Printf("[castbox-mesh] Failed to connect to mesh: %v (retry in 30s)", err)
+				time.Sleep(30 * time.Second)
+				continue
+			}
+			rt.set(srv, meshLn, meshIP)
+			go syncReg()
+			return
 		}
 	}()
 
@@ -536,6 +643,23 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("/identity", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "POST only", http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			HWID string `json:"hwid"`
+			ID   string `json:"id"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&req); err != nil || strings.TrimSpace(req.HWID) == "" {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		ident.set(req.HWID, req.ID)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		idMu.RLock()
 		cid := currentCastboxID
@@ -547,7 +671,7 @@ func main() {
 			"mesh_ip":    curIP,
 			"castbox_id": cid,
 			"hostname":   hn,
-			"control":    *controlURL,
+			"control":    activeControl.Load(),
 			"local_dst":  *localCastbox,
 		})
 	})

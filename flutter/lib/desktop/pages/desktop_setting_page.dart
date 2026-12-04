@@ -2618,6 +2618,12 @@ class _AboutState extends State<_About> {
                   child: const Text('castbox.yeee.kz', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
+                  onTap: () =>
+                      launchUrlString('https://github.com/rustdesk/rustdesk'),
+                  child: const Text('Based on RustDesk (GNU AGPL-3.0)',
+                          style: linkStyle)
+                      .marginSymmetric(vertical: 4.0)),
+              InkWell(
                   onTap: () => launchUrlString('https://castbox.yeee.kz/#privacy'),
                   child: Text(translate('Privacy Statement'), style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),

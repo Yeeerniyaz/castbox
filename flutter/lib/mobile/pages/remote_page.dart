@@ -15,6 +15,8 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../common.dart';
+import '../../common/castbox_license_api.dart';
+import '../../common/widgets/castbox_access_widget.dart';
 import '../../common/widgets/overlay.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/remote_input.dart';
@@ -95,6 +97,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   Orientation? _currentOrientation;
   final _uniqueKey = UniqueKey();
   Timer? _iosKeyboardWorkaroundTimer;
+  Timer? _mobileHeartbeatTimer;
 
   final _blockableOverlayState = BlockableOverlayState();
 
@@ -144,6 +147,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         keyboardVisibilityController.onChange.listen(onSoftKeyboardChanged);
     gFFI.chatModel
         .changeCurrentKey(MessageKey(widget.id, ChatModel.clientModeID));
+    _startMobileHeartbeat();
     _blockableOverlayState.applyFfi(gFFI);
     gFFI.imageModel.addCallbackOnFirstImage((String peerId) {
       gFFI.recordingModel
@@ -211,6 +215,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     await gFFI.close();
     _timer?.cancel();
     _iosKeyboardWorkaroundTimer?.cancel();
+    _mobileHeartbeatTimer?.cancel();
     gFFI.dialogManager.dismissAll();
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);
@@ -221,6 +226,29 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     // The inner logic of `on_voice_call_closed` will check if the voice call is active.
     // Only one client is considered here for now.
     gFFI.chatModel.onVoiceCallClosed("End connection");
+  }
+
+  void _startMobileHeartbeat() {
+    if (!isMobile) return;
+    Future<void> send() async {
+      final ctrl = getCastboxAccessController();
+      final s = ctrl.status;
+      final myId = (s['id'] ?? '').toString();
+      final myHwid = (s['hwid'] ?? '').toString();
+      await CastboxLicenseApi.sendMobileHeartbeat(
+        id: myId,
+        hwid: myHwid,
+        activeTargetId: widget.id,
+        platform: isAndroid ? 'android' : (isIOS ? 'ios' : ''),
+      );
+    }
+
+    unawaited(send());
+    _mobileHeartbeatTimer?.cancel();
+    _mobileHeartbeatTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(send()),
+    );
   }
 
   @override

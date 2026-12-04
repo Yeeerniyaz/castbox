@@ -158,7 +158,14 @@ class HomePageState extends State<HomePage> {
               }),
             ),
           ),
-          body: _pages.elementAt(_selectedIndex),
+          body: Column(
+            children: [
+              const CastboxUpdateBanner(
+                margin: EdgeInsets.fromLTRB(12, 8, 12, 0),
+              ),
+              Expanded(child: _pages.elementAt(_selectedIndex)),
+            ],
+          ),
         ));
   }
 

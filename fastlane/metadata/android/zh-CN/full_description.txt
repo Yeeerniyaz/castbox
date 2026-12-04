@@ -1,12 +1,11 @@
-开源远程桌面应用，开源 TeamViewer 替代方案。
-源代码：https://github.com/rustdesk/rustdesk
-文档：https://rustdesk.com/docs/en/manual/mobile/
+CastBox 是一款适用于 Windows、Linux 和 Android 的快速、安全、开源远程桌面客户端，无需注册或登录账号。
 
-为了让远程设备通过鼠标或触摸控制您的 Android 设备，您需要允许 RustDesk 使用“Accessibility”服务，RustDesk 使用 AccessibilityService API 来实现 Addroid 远程控制。
+主要特性：
+- 支持直连 P2P、基于 Headscale 的 Mesh P2P 与局域网直连，并具备自动中继回退
+- 端到端加密会话，采用无账号许可证密钥机制
+- 跨平台远程访问（Android、Windows、Linux）
 
-除了远程控制，您还可以使用 RustDesk 在 Android 设备和 PC 之间轻松传输文件。
+官方网站：https://castbox.yeee.kz
+源代码：https://github.com/Yeeerniyaz/castbox
 
-您完全掌控数据，不用担心安全问题。您可以使用我们的注册/中继服务器，或者自建，亦或者开发您的版本。
-自托管服务器是免费和开源的：https://github.com/rustdesk/rustdesk-server
-
-请从：https://rustdesk.com 下载并安装桌面版，然后您可以通过手机访问和控制您的桌面，或从桌面控制您的手机。
+法律声明：CastBox 基于 RustDesk（https://github.com/rustdesk/rustdesk）开发，并依据 GNU AGPL-3.0 许可证分发。

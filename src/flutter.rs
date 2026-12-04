@@ -2134,6 +2134,7 @@ pub mod sessions {
             }
         }
         let s = SESSIONS.write().unwrap().remove(&remove_peer_key?);
+        sync_active_target_id();
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         update_session_count_to_server();
         s
@@ -2175,6 +2176,7 @@ pub mod sessions {
             }
             session.close();
         }
+        crate::hwid::set_active_target_id(None);
         sessions.len()
     }
 
@@ -2297,8 +2299,20 @@ pub mod sessions {
             .write()
             .unwrap()
             .insert(session_id, Default::default());
+        sync_active_target_id();
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         update_session_count_to_server();
+    }
+
+    #[inline]
+    fn sync_active_target_id() {
+        let first = SESSIONS
+            .read()
+            .unwrap()
+            .keys()
+            .next()
+            .map(|(peer_id, _)| peer_id.clone());
+        crate::hwid::set_active_target_id(first);
     }
 
     #[inline]

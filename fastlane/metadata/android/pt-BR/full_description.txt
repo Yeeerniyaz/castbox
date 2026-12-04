@@ -1,11 +1,11 @@
-Aplicativo de desktop remoto de código aberto, a alternativa open source ao TeamViewer.
-Código-fonte: https://github.com/rustdesk/rustdesk
-Documentação: https://rustdesk.com/docs/pt/client/android/
+CastBox é um cliente de área de trabalho remota de código aberto, rápido e seguro para Windows, Linux e Android — sem contas ou cadastro.
 
-Para que um dispositivo remoto controle seu Android via mouse ou toque, você precisa permitir que o RustDesk utilize o serviço de "Acessibilidade". O RustDesk usa a API AccessibilityService para implementar o controle remoto no Android.
+Recursos:
+- Conexão direta P2P, Mesh P2P com Headscale e acesso LAN com fallback automático
+- Sessões criptografadas de ponta a ponta com chaves de licença sem conta
+- Acesso remoto multiplataforma entre Android, Windows e Linux
 
-Além do controle remoto, você também pode transferir arquivos entre dispositivos Android e PCs com facilidade usando o RustDesk.
+Site oficial: https://castbox.yeee.kz
+Código-fonte: https://github.com/Yeeerniyaz/castbox
 
-Você tem controle total dos seus dados, sem preocupações com a segurança. Você pode usar nosso servidor rendezvous/relay, optar pela auto-hospedagem ou criar seu próprio servidor de rendezvous/relay. O servidor auto-hospedado é gratuito e open source: https://github.com/rustdesk/rustdesk-server
-
-Baixe e instale a versão para desktop em: https://rustdesk.com — então você poderá acessar e controlar seu computador pelo celular ou controlar seu celular pelo computador.
+Aviso legal: CastBox é baseado no RustDesk (https://github.com/rustdesk/rustdesk) e distribuído sob a licença GNU AGPL-3.0.
