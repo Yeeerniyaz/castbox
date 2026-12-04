@@ -774,18 +774,36 @@
         </button>
 
         <div class="sb-section">Инфраструктура</div>
+        <button class="nav-btn" data-tab="mesh" onclick="switchTab('mesh')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><line x1="10.5" y1="7.5" x2="6.5" y2="16.5"/><line x1="13.5" y1="7.5" x2="17.5" y2="16.5"/><line x1="8" y1="19" x2="16" y2="19"/></svg>
+          <span>Mesh P2P сеть</span>
+          <span class="nav-count" id="tabBadgeMesh" style="background:rgba(16,185,129,.18);color:#34D399;">0</span>
+        </button>
+
         <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           <span>Серверы и статистика</span>
+        </button>
+
+        <button class="nav-btn" data-tab="audit" onclick="switchTab('audit')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Журнал событий</span>
         </button>
       </nav>
 
       <div class="sb-foot">
         <div class="sb-server">
+          <span class="pulse-dot" id="sbMeshDot"></span>
+          <div>
+            <div style="font-weight:700;font-size:12px;">Mesh P2P (Headscale)</div>
+            <div style="font-size:11px;color:var(--muted);" id="sbMeshStatus">mesh.castbox.yeee.kz</div>
+          </div>
+        </div>
+        <div class="sb-server" style="margin-top:6px;">
           <span class="pulse-dot"></span>
           <div>
             <div style="font-weight:700;font-size:12px;">Relay 82.70.51.255</div>
-            <div style="font-size:11px;color:var(--muted);">hbbs / hbbr активен</div>
+            <div style="font-size:11px;color:var(--muted);">hbbs / hbbr резерв</div>
           </div>
         </div>
         <div class="sb-foot-actions">
@@ -1052,6 +1070,19 @@
 
         <!-- ================= TAB 4: ANALYTICS ================= -->
         <section class="panel" id="panel-analytics">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+              <div class="card-title">Живой мониторинг инфраструктуры и VPS</div>
+              <button class="btn btn-sm" onclick="loadSystemHealth()">Проверить сейчас</button>
+            </div>
+            <div class="card-body">
+              <div class="grid-2" style="margin-bottom:12px;">
+                <div class="kv-list" id="health-services-kv"><div style="color:var(--muted);font-size:13px;">Загрузка...</div></div>
+                <div class="kv-list" id="health-vps-kv"><div style="color:var(--muted);font-size:13px;">Загрузка...</div></div>
+              </div>
+            </div>
+          </div>
+
           <div class="grid-2">
             <div class="card">
               <div class="card-head"><div class="card-title">Состояние серверов</div></div>
@@ -1110,6 +1141,93 @@
                   <tbody id="blocked-tbody"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 5: MESH P2P ================= -->
+        <section class="panel" id="panel-mesh">
+          <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Всего узлов в Mesh</div>
+              <div class="kpi-val" id="meshKpiTotal">0</div>
+              <div class="kpi-sub">Подсеть 100.64.0.0/10</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Онлайн сейчас</div>
+              <div class="kpi-val" style="color:#34D399;" id="meshKpiOnline">0</div>
+              <div class="kpi-sub">Прямой P2P WireGuard</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Контроллер Headscale</div>
+              <div class="kpi-val" style="font-size:16px;font-family:var(--mono);" id="meshKpiHost">mesh.castbox.yeee.kz</div>
+              <div class="kpi-sub" id="meshKpiState">Проверка...</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="flex-wrap:wrap;gap:10px;">
+              <div class="card-title">Узлы P2P-сети (Headscale)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="text" id="meshSearch" class="input" style="width:220px;padding:6px 10px;font-size:13px;" placeholder="Поиск по имени, IP, ID..." oninput="renderMeshNodes()" />
+                <button class="btn btn-sm" onclick="loadMeshNodes()">Обновить</button>
+                <button class="btn btn-sm" onclick="pruneMeshNodes(7)">Очистить оффлайн (&gt;7д)</button>
+                <button class="btn btn-sm btn-red" onclick="pruneMeshNodes(0)">Удалить все оффлайн</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Статус</th>
+                    <th>Узел (Hostname)</th>
+                    <th>Mesh IP</th>
+                    <th>Castbox ID</th>
+                    <th>Последняя активность</th>
+                    <th style="text-align:right;">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="mesh-tbody">
+                  <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Загрузка узлов...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 6: AUDIT LOGS ================= -->
+        <section class="panel" id="panel-audit">
+          <div class="card">
+            <div class="card-head" style="flex-wrap:wrap;gap:10px;">
+              <div class="card-title">Журнал событий и действий</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="text" id="auditSearch" class="input" style="width:220px;padding:6px 10px;font-size:13px;" placeholder="Поиск по ID, IP, тексту..." onkeydown="if(event.key==='Enter')loadAuditLogs()" />
+                <select id="auditType" class="select" style="width:160px;padding:6px 10px;font-size:13px;" onchange="loadAuditLogs()">
+                  <option value="">Все типы</option>
+                  <option value="conn">Подключения</option>
+                  <option value="admin_ban">Баны</option>
+                  <option value="admin_unban">Разбаны</option>
+                  <option value="admin_mesh_delete">Mesh удаления</option>
+                  <option value="admin_mesh_prune">Mesh очистка</option>
+                </select>
+                <button class="btn btn-sm btn-primary" onclick="loadAuditLogs()">Обновить</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Время</th>
+                    <th>Тип</th>
+                    <th>ID / Устройство</th>
+                    <th>IP</th>
+                    <th>Описание</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Загрузка журнала...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -1213,8 +1331,11 @@
       devices: 'Устройства и доступ',
       bans: 'Блокировки (HWID / ID / IP)',
       settings: 'Настройки триала и контактов',
-      analytics: 'Серверы и статистика'
+      mesh: 'Mesh P2P сеть (Headscale)',
+      analytics: 'Серверы и статистика',
+      audit: 'Журнал событий'
     };
+    let meshNodesCache = [];
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1267,6 +1388,8 @@
       document.getElementById('authGate').style.display = 'none';
       document.getElementById('adminApp').style.display = 'block';
       loadStats();
+      loadMeshNodes();
+      loadSystemHealth();
       startAutoTimer();
     }
 
@@ -1338,6 +1461,9 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
       document.getElementById('topTitle').textContent = TAB_TITLES[name] || 'Castbox Admin';
+      if (name === 'mesh') loadMeshNodes();
+      if (name === 'analytics') loadSystemHealth();
+      if (name === 'audit') loadAuditLogs();
       toggleSidebar(false);
     }
 
@@ -1784,6 +1910,140 @@
       } else {
         showToast('Ошибка удаления', 'err');
       }
+    }
+
+    // ================= MESH P2P =================
+    async function loadMeshNodes() {
+      try {
+        const res = await adminFetch('/api/admin/mesh/nodes');
+        const d = await res.json();
+        meshNodesCache = d.nodes || [];
+        document.getElementById('tabBadgeMesh').textContent = (d.online_count || 0) + '/' + (d.total_count || 0);
+        document.getElementById('meshKpiTotal').textContent = d.total_count || 0;
+        document.getElementById('meshKpiOnline').textContent = d.online_count || 0;
+        document.getElementById('meshKpiState').textContent = d.error ? ('Ошибка: ' + d.error) : 'Активен и синхронизирован';
+        document.getElementById('sbMeshStatus').textContent = (d.online_count || 0) + ' онлайн / ' + (d.total_count || 0) + ' узлов';
+        renderMeshNodes();
+      } catch (e) {
+        if (e.message !== 'auth') {
+          document.getElementById('meshKpiState').textContent = 'Недоступен';
+        }
+      }
+    }
+
+    function renderMeshNodes() {
+      const q = (document.getElementById('meshSearch')?.value || '').trim().toLowerCase();
+      const rows = meshNodesCache.filter(n => {
+        if (!q) return true;
+        return (n.name || '').toLowerCase().includes(q)
+          || (n.mesh_ip || '').toLowerCase().includes(q)
+          || (n.castbox_id || '').toLowerCase().includes(q);
+      });
+      const tbody = document.getElementById('mesh-tbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Узлы не найдены</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(n => {
+        const stBadge = n.online
+          ? '<span class="badge ok">Онлайн</span>'
+          : '<span class="badge muted">Оффлайн</span>';
+        const cidHtml = n.castbox_id
+          ? '<button class="mono-chip" onclick="copyText(\'' + esc(n.castbox_id) + '\', \'ID\')">' + esc(n.castbox_id) + '</button>'
+          : '<span style="color:var(--muted);font-size:12px;">—</span>';
+        const ls = n.last_seen ? new Date(n.last_seen).toLocaleString('ru-RU') : '—';
+        return '<tr>'
+          + '<td>' + stBadge + '</td>'
+          + '<td><b>' + esc(n.name || n.hostname) + '</b> <span style="color:var(--muted);font-size:11px;">#' + esc(n.id) + '</span></td>'
+          + '<td><button class="mono-chip" onclick="copyText(\'' + esc(n.mesh_ip) + '\', \'Mesh IP\')">' + esc(n.mesh_ip || '—') + '</button></td>'
+          + '<td>' + cidHtml + '</td>'
+          + '<td style="color:var(--muted);font-size:12px;">' + esc(ls) + '</td>'
+          + '<td style="text-align:right;"><button class="btn btn-sm btn-red" onclick="deleteMeshNode(' + Number(n.id) + ', \'' + esc(n.name) + '\')">Удалить</button></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    async function deleteMeshNode(id, name) {
+      if (!confirm('Удалить mesh-узел ' + name + ' (#' + id + ') из Headscale?')) return;
+      const res = await adminFetch('/api/admin/mesh/delete', { method: 'POST', body: JSON.stringify({ node_id: id }) });
+      const d = await res.json();
+      if (res.ok && !d.error) {
+        showToast('Узел #' + id + ' удалён');
+        loadMeshNodes();
+      } else {
+        showToast(d.error || 'Ошибка удаления', 'err');
+      }
+    }
+
+    async function pruneMeshNodes(days) {
+      const msg = days > 0 ? ('Удалить все оффлайн-узлы старше ' + days + ' дн.?') : 'Удалить ВСЕ оффлайн-узлы из Headscale?';
+      if (!confirm(msg)) return;
+      const res = await adminFetch('/api/admin/mesh/prune', { method: 'POST', body: JSON.stringify({ days }) });
+      const d = await res.json();
+      if (res.ok && !d.error) {
+        showToast('Удалено оффлайн-узлов: ' + (d.count || 0));
+        loadMeshNodes();
+      } else {
+        showToast(d.error || 'Ошибка очистки', 'err');
+      }
+    }
+
+    // ================= SYSTEM HEALTH =================
+    function fmtUptime(sec) {
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return (d > 0 ? d + 'д ' : '') + h + 'ч ' + m + 'м';
+    }
+
+    async function loadSystemHealth() {
+      try {
+        const res = await adminFetch('/api/admin/system/health');
+        const d = await res.json();
+        const sv = d.services || {};
+        const vps = d.vps || {};
+        const badge = (s) => s && s.ok
+          ? '<span class="badge ok">OK' + (s.latency_ms !== undefined && s.latency_ms !== null ? ' · ' + s.latency_ms + ' ms' : '') + '</span>'
+          : '<span class="badge danger">Недоступен</span>';
+        document.getElementById('health-services-kv').innerHTML =
+          '<div class="kv-row"><span>Web / Stats API (castbox.yeee.kz)</span>' + badge(sv.api) + '</div>'
+          + '<div class="kv-row"><span>Headscale Mesh (mesh.castbox.yeee.kz)</span>' + badge(sv.headscale) + '</div>'
+          + '<div class="kv-row"><span>Relay hbbs (82.70.51.255:21116)</span>' + badge(sv.relay_hbbs) + '</div>'
+          + '<div class="kv-row"><span>Relay hbbr (82.70.51.255:21117)</span>' + badge(sv.relay_hbbr) + '</div>';
+        document.getElementById('health-vps-kv').innerHTML =
+          '<div class="kv-row"><span>Аптайм VPS</span><b>' + esc(fmtUptime(vps.uptime_sec || 0)) + '</b></div>'
+          + '<div class="kv-row"><span>Нагрузка CPU (1/5/15м)</span><b style="font-family:var(--mono);">' + esc((vps.loadavg || []).join(' / ')) + '</b></div>'
+          + '<div class="kv-row"><span>ОЗУ (RAM)</span><b>' + esc(vps.mem_used_mb + ' / ' + vps.mem_total_mb + ' МБ (' + vps.mem_pct + '%)') + '</b></div>'
+          + '<div class="kv-row"><span>Диск (/)</span><b>' + esc(vps.disk_used_gb + ' / ' + vps.disk_total_gb + ' ГБ (' + vps.disk_pct + '%)') + '</b></div>';
+      } catch (e) {}
+    }
+
+    // ================= AUDIT LOGS =================
+    async function loadAuditLogs() {
+      const q = encodeURIComponent((document.getElementById('auditSearch')?.value || '').trim());
+      const t = encodeURIComponent(document.getElementById('auditType')?.value || '');
+      try {
+        const res = await adminFetch('/api/admin/audit?limit=150&q=' + q + '&type=' + t);
+        const d = await res.json();
+        const logs = d.logs || [];
+        const tbody = document.getElementById('audit-tbody');
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Событий пока нет</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map(l => {
+          const ts = l.ts || l.time || l.timestamp || '';
+          const dt = ts ? new Date(ts).toLocaleString('ru-RU') : '—';
+          const idCol = [l.id, l.peer_id].filter(Boolean).join(' → ') || '—';
+          return '<tr>'
+            + '<td style="color:var(--muted);font-size:12px;white-space:nowrap;">' + esc(dt) + '</td>'
+            + '<td><span class="badge muted">' + esc(l.type || 'event') + '</span></td>'
+            + '<td style="font-family:var(--mono);font-size:12px;">' + esc(idCol) + '</td>'
+            + '<td style="font-family:var(--mono);font-size:12px;color:var(--muted);">' + esc(l.ip || '—') + '</td>'
+            + '<td style="font-size:13px;">' + esc(l.info || l.note || '') + '</td>'
+            + '</tr>';
+        }).join('');
+      } catch (e) {}
     }
 
     // Boot
