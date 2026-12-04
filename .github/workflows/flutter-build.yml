@@ -387,6 +387,23 @@ jobs:
           path: ./packer-template
           if-no-files-found: error
 
+      - name: Setup Go for bundled castbox-mesh
+        if: env.UPLOAD_ARTIFACT == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+
+      - name: Build bundled castbox-mesh.exe (Headscale WireGuard P2P)
+        if: env.UPLOAD_ARTIFACT == 'true'
+        shell: bash
+        run: |
+          pushd ./mesh
+          GOARCH=$([ "${{ matrix.job.arch }}" = "aarch64" ] && echo "arm64" || echo "amd64")
+          CGO_ENABLED=0 GOOS=windows GOARCH=$GOARCH go build -ldflags="-s -w -H=windowsgui" -o ../rustdesk/castbox-mesh.exe .
+          popd
+          ls -lh ./rustdesk/castbox-mesh.exe
+
       - name: Build self-extracted executable
         shell: bash
         if: env.UPLOAD_ARTIFACT == 'true'
@@ -899,6 +916,13 @@ jobs:
           setup: |
             ls -l "${PWD}"
             ls -l /opt/artifacts/vcpkg/installed
+            if [ -f "${PWD}/mesh/main.go" ] && command -v go >/dev/null 2>&1; then
+              pushd "${PWD}/mesh"
+              GOARCH=$([ "${{ matrix.job.arch }}" = "aarch64" ] && echo "arm64" || echo "amd64")
+              CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH go build -ldflags="-s -w" -o ./castbox-mesh . || true
+              popd
+              ls -lh "${PWD}/mesh/castbox-mesh" || true
+            fi
           dockerRunArgs: |
             --volume "${PWD}:/workspace"
             --volume "/opt/artifacts:/opt/artifacts"

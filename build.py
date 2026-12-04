@@ -695,6 +695,14 @@ def build_flutter_deb(version, features):
         assert_staged_binary_is_drm()
         stage_libdrmtap_into_deb(build_libdrmtap_so())
 
+    mesh_bin = '../mesh/castbox-mesh'
+    if not os.path.exists(mesh_bin) and os.path.exists('/usr/local/bin/castbox-mesh'):
+        mesh_bin = '/usr/local/bin/castbox-mesh'
+    if os.path.exists(mesh_bin):
+        system2('mkdir -p tmpdeb/usr/local/bin')
+        system2(f'cp -f "{mesh_bin}" tmpdeb/usr/local/bin/castbox-mesh')
+        system2('chmod 755 tmpdeb/usr/local/bin/castbox-mesh')
+
     system2('mkdir -p tmpdeb/DEBIAN')
     generate_control_file(version)
     system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')
@@ -813,6 +821,14 @@ def build_deb_from_folder(version, binary_folder):
             # Build it here, exactly as the flutter deb path does (build_libdrmtap_so asserts the
             # EGL backend itself). The library is independent of the staged binary.
             stage_libdrmtap_into_deb(build_libdrmtap_so())
+
+    mesh_bin = '../mesh/castbox-mesh'
+    if not os.path.exists(mesh_bin) and os.path.exists('/usr/local/bin/castbox-mesh'):
+        mesh_bin = '/usr/local/bin/castbox-mesh'
+    if os.path.exists(mesh_bin):
+        system2('mkdir -p tmpdeb/usr/local/bin')
+        system2(f'cp -f "{mesh_bin}" tmpdeb/usr/local/bin/castbox-mesh')
+        system2('chmod 755 tmpdeb/usr/local/bin/castbox-mesh')
 
     system2('mkdir -p tmpdeb/DEBIAN')
     generate_control_file(version)
