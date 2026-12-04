@@ -8,6 +8,9 @@ if [ "$1" = configure ]; then
 	ln -f -s /usr/share/rustdesk/rustdesk /usr/bin/rustdesk
 	ln -f -s /usr/share/rustdesk/rustdesk /usr/bin/castbox
 
+	gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+	update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+
 	if [ "systemd" == "$INITSYS" ]; then
 		systemctl stop rustdesk >/dev/null 2>&1 || true
 		systemctl disable rustdesk >/dev/null 2>&1 || true
