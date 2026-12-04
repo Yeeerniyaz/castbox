@@ -66,12 +66,16 @@ class CastboxLicenseApi {
     required int durationDays,
     required String contact,
     String? hwid,
+    int? maxDevices,
+    int? maxSessions,
   }) =>
       _post('/api/orders/manual', {
         'plan': plan,
         'duration_days': durationDays,
         'customer_contact': contact,
         if (hwid != null && hwid.isNotEmpty) 'hwid': hwid,
+        if (maxDevices != null) 'max_devices': maxDevices,
+        if (maxSessions != null) 'max_sessions': maxSessions,
       });
 
   static Future<CbxResult> redeem(String key, String hwid, String deviceName) =>
@@ -107,19 +111,78 @@ class CbxResult {
   factory CbxResult.network() =>
       CbxResult(false, 0, 'ERR_NETWORK', '', const {});
 
-  factory CbxResult._from(http.Response r) {
+  factory CbxResult._from(http.Response r) => CbxResult.fromResponse(r);
+
+  factory CbxResult.fromResponse(http.Response r) {
     Map<String, dynamic> d = {};
+    var parsedMap = false;
+    var rawBody = '';
     try {
-      final j = jsonDecode(utf8.decode(r.bodyBytes));
-      if (j is Map<String, dynamic>) d = j;
+      rawBody = utf8.decode(r.bodyBytes, allowMalformed: true).trim();
+      if (rawBody.isNotEmpty) {
+        final j = jsonDecode(rawBody);
+        if (j is Map<String, dynamic>) {
+          d = j;
+          parsedMap = true;
+        }
+      }
     } catch (_) {}
-    final ok = d['ok'] == true && r.statusCode >= 200 && r.statusCode < 300;
+
+    final is2xx = r.statusCode >= 200 && r.statusCode < 300;
     // Сервер отдаёт код в 'code' (лицензии) либо в 'error' (rate limit, ERR_*).
-    var code = (d['code'] ?? '').toString();
-    final err = (d['error'] ?? '').toString();
+    var code = (d['code'] ?? '').toString().trim();
+    final err = (d['error'] ?? '').toString().trim();
     if (code.isEmpty && err.startsWith('ERR_')) code = err;
-    if (!ok && code.isEmpty) code = 'ERR_HTTP_${r.statusCode}';
-    final msg = (d['message'] ?? (err.startsWith('ERR_') ? '' : err)).toString();
+
+    final bool ok;
+    if (!is2xx || !parsedMap) {
+      ok = false;
+    } else if (d.containsKey('ok')) {
+      ok = d['ok'] == true;
+    } else {
+      // Совместимость с 200 JSON-ответами без поля 'ok' (если в теле нет ошибки).
+      ok = d.isNotEmpty && code.isEmpty && err.isEmpty;
+    }
+
+    var msg = '';
+    for (final candidate in [
+      d['message'],
+      d['dialog_message'],
+      d['detail'],
+      if (!err.startsWith('ERR_')) err,
+    ]) {
+      final s = (candidate ?? '').toString().trim();
+      if (s.isNotEmpty) {
+        msg = s;
+        break;
+      }
+    }
+
+    if (!ok) {
+      if (!parsedMap) {
+        if (code.isEmpty) {
+          code = is2xx ? 'ERR_BAD_RESPONSE' : 'ERR_HTTP_${r.statusCode}';
+        }
+        if (msg.isEmpty) {
+          final isHtml = rawBody.toLowerCase().startsWith('<!doctype') ||
+              rawBody.toLowerCase().startsWith('<html');
+          final preview = (!isHtml && rawBody.isNotEmpty)
+              ? (rawBody.length > 160 ? '${rawBody.substring(0, 160)}…' : rawBody)
+              : '';
+          msg = preview.isNotEmpty
+              ? 'Некорректный ответ сервера (HTTP ${r.statusCode}): $preview'
+              : 'Некорректный ответ сервера (HTTP ${r.statusCode}). Попробуйте позже.';
+        }
+      } else {
+        if (code.isEmpty) {
+          code = is2xx ? 'ERR_BAD_RESPONSE' : 'ERR_HTTP_${r.statusCode}';
+        }
+        if (msg.isEmpty && code == 'ERR_BAD_RESPONSE') {
+          msg = 'Сервер вернул неожиданный ответ (HTTP ${r.statusCode}). Попробуйте позже.';
+        }
+      }
+    }
+
     return CbxResult(ok, r.statusCode, ok ? '' : code, msg, d);
   }
 
@@ -168,6 +231,12 @@ String cbxErrorText(CbxResult r) {
       return 'Не удалось определить идентификатор устройства. Перезапустите приложение.';
     case 'ERR_NETWORK':
       return 'Нет связи с сервером. Проверьте интернет.';
+    case 'ERR_BAD_RESPONSE':
+      return r.message.isNotEmpty
+          ? r.message
+          : 'Сервер вернул неожиданный ответ. Попробуйте позже.';
   }
-  return r.message.isNotEmpty ? r.message : 'Ошибка: ${r.code}';
+  return r.message.isNotEmpty
+      ? r.message
+      : 'Ошибка сервера (${r.code.isNotEmpty ? r.code : 'HTTP ${r.statusCode}'})';
 }

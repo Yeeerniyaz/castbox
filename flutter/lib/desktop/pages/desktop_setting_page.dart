@@ -2595,7 +2595,9 @@ class _AboutState extends State<_About> {
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
+        child: _Card(
+            title: translate('About RustDesk').replaceAll('RustDesk', 'CastBox'),
+            children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2622,6 +2624,17 @@ class _AboutState extends State<_About> {
                       launchUrlString('https://github.com/rustdesk/rustdesk'),
                   child: const Text('Based on RustDesk (GNU AGPL-3.0)',
                           style: linkStyle)
+                      .marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () =>
+                      launchUrlString('https://github.com/Yeeerniyaz/castbox'),
+                  child: const Text('CastBox Source Code (GitHub)',
+                          style: linkStyle)
+                      .marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () => launchUrlString(
+                      'https://github.com/Yeeerniyaz/castbox/blob/main/LICENCE'),
+                  child: const Text('License: GNU AGPL-3.0', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () => launchUrlString('https://castbox.yeee.kz/#privacy'),

@@ -648,7 +648,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                 if (hwid.isNotEmpty)
                   infoRow('Код устройства (HWID)', hwid, copyable: true),
                 const Divider(height: 18),
-                CastboxSubscriptionCard(hwid: hwid),
+                CastboxSubscriptionCard(hwid: hwid, accessMode: mode),
                 const Divider(height: 18),
                 Text(
                   'Продление и связь с администратором:',
@@ -825,6 +825,8 @@ String _cbxStatusRu(String s) {
   switch (s) {
     case 'active':
       return 'Активна';
+    case 'unlimited':
+      return 'Безлимит';
     case 'trial':
       return 'Пробный период';
     case 'expired':
@@ -849,8 +851,12 @@ class _CbxKeyFormatter extends TextInputFormatter {
 
 class CastboxSubscriptionCard extends StatefulWidget {
   final String hwid;
-  const CastboxSubscriptionCard({Key? key, required this.hwid})
-      : super(key: key);
+  final String accessMode;
+  const CastboxSubscriptionCard({
+    Key? key,
+    required this.hwid,
+    this.accessMode = '',
+  }) : super(key: key);
 
   @override
   State<CastboxSubscriptionCard> createState() =>
@@ -916,7 +922,15 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
     final r = _res;
     final d = r?.data ?? const <String, dynamic>{};
     final lic = d['license'] is Map ? d['license'] as Map : null;
-    final status = (d['status'] ?? '').toString();
+    final rawStatus = (d['status'] ?? '').toString();
+    final trialMode =
+        (d['trial'] is Map ? (d['trial'] as Map)['access_mode'] : null)
+                ?.toString() ??
+            '';
+    final status = (rawStatus == 'free' &&
+            (trialMode == 'unlimited' || widget.accessMode == 'unlimited'))
+        ? 'unlimited'
+        : rawStatus;
     final children = <Widget>[
       Row(children: [
         const Icon(Icons.workspace_premium_rounded, size: 18),
@@ -963,9 +977,6 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
       if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
         children.add(_row('Причина', d['reason'].toString()));
       }
-    }
-    if (widget.hwid.isNotEmpty) {
-      children.add(_row('HWID', widget.hwid, copy: true));
     }
     children.add(const SizedBox(height: 8));
     children.add(Wrap(spacing: 8, runSpacing: 6, children: [
@@ -1134,7 +1145,9 @@ class _CastboxBuyDialogState extends State<_CastboxBuyDialog> {
   CbxResult? _cfg;
   CbxResult? _order;
   CbxResult? _orderStatus;
-  Map? _selected;
+  int _devices = 1;
+  int _days = 30;
+  int _sessions = 1;
   String? _error;
   bool _busy = false;
   final _contact = TextEditingController();
@@ -1151,39 +1164,177 @@ class _CastboxBuyDialogState extends State<_CastboxBuyDialog> {
     super.dispose();
   }
 
+  Map<String, dynamic> _customPricing() {
+    final raw = _cfg?.data['custom_pricing'];
+    final cp = <String, dynamic>{
+      'enabled': true,
+      'min_devices': 1,
+      'max_devices': 20,
+      'min_days': 7,
+      'max_days': 365,
+      'min_sessions': 1,
+      'max_sessions': 10,
+      'price_per_device_30d': 3000,
+      'extra_session_30d': 500,
+      'round_step': 100,
+      'min_amount': 1000,
+      'volume_discounts': const [
+        {'min_devices': 10, 'pct': 25},
+        {'min_devices': 5, 'pct': 15},
+        {'min_devices': 2, 'pct': 8},
+      ],
+      'duration_discounts': const [
+        {'min_days': 365, 'pct': 25},
+        {'min_days': 180, 'pct': 15},
+        {'min_days': 90, 'pct': 10},
+      ],
+    };
+    if (raw is Map) {
+      raw.forEach((k, v) => cp[k.toString()] = v);
+    }
+    return cp;
+  }
+
+  int _asInt(dynamic v, int def) {
+    if (v is num) return v.toInt();
+    return int.tryParse('$v') ?? def;
+  }
+
+  Map<String, dynamic> _computeQuote() {
+    final cp = _customPricing();
+    final minDev = _asInt(cp['min_devices'], 1);
+    final maxDev = _asInt(cp['max_devices'], 20);
+    final minDays = _asInt(cp['min_days'], 7);
+    final maxDays = _asInt(cp['max_days'], 365);
+    final minSes = _asInt(cp['min_sessions'], 1);
+    final maxSes = _asInt(cp['max_sessions'], 10);
+
+    final devices = _devices.clamp(minDev, maxDev);
+    final days = _days.clamp(minDays, maxDays);
+    final sessions = _sessions.clamp(minSes, maxSes);
+
+    final tariffs = (_cfg?.data['tariffs'] is List)
+        ? (_cfg!.data['tariffs'] as List).whereType<Map>().toList()
+        : <Map>[];
+    for (final t in tariffs) {
+      if (_asInt(t['max_devices'], 1) == devices &&
+          _asInt(t['duration_days'], 0) == days &&
+          _asInt(t['max_sessions'], 1) == sessions) {
+        return {
+          'plan': (t['plan'] ?? 'personal').toString(),
+          'label': (t['label'] ?? t['plan'] ?? '').toString(),
+          'duration_days': days,
+          'max_devices': devices,
+          'max_sessions': sessions,
+          'amount': _asInt(t['amount'] ?? t['price'], 0),
+          'volume_discount_pct': 0,
+          'duration_discount_pct': 0,
+          'matched_preset': true,
+        };
+      }
+    }
+
+    int volPct = 0;
+    final volRules = (cp['volume_discounts'] is List)
+        ? (cp['volume_discounts'] as List).whereType<Map>().toList()
+        : <Map>[];
+    volRules.sort((a, b) =>
+        _asInt(b['min_devices'], 0).compareTo(_asInt(a['min_devices'], 0)));
+    for (final r in volRules) {
+      if (devices >= _asInt(r['min_devices'], 0)) {
+        volPct = _asInt(r['pct'], 0);
+        break;
+      }
+    }
+
+    int durPct = 0;
+    final durRules = (cp['duration_discounts'] is List)
+        ? (cp['duration_discounts'] as List).whereType<Map>().toList()
+        : <Map>[];
+    durRules.sort((a, b) =>
+        _asInt(b['min_days'], 0).compareTo(_asInt(a['min_days'], 0)));
+    for (final r in durRules) {
+      if (days >= _asInt(r['min_days'], 0)) {
+        durPct = _asInt(r['pct'], 0);
+        break;
+      }
+    }
+
+    final perDev = _asInt(cp['price_per_device_30d'], 3000);
+    final extraSes = _asInt(cp['extra_session_30d'], 500);
+    final monthlyBase =
+        devices * perDev + (sessions > 1 ? (sessions - 1) * extraSes : 0);
+    final raw =
+        monthlyBase * (1.0 - volPct / 100.0) * (days / 30.0) * (1.0 - durPct / 100.0);
+    final step = _asInt(cp['round_step'], 100).clamp(1, 100000);
+    final minAmount = _asInt(cp['min_amount'], 1000);
+    final rounded = ((raw / step).round()) * step;
+    final amount = rounded < minAmount ? minAmount : rounded;
+
+    return {
+      'plan': 'custom',
+      'label': 'Свой тариф',
+      'duration_days': days,
+      'max_devices': devices,
+      'max_sessions': sessions,
+      'amount': amount,
+      'volume_discount_pct': volPct,
+      'duration_discount_pct': durPct,
+      'matched_preset': false,
+    };
+  }
+
   Future<void> _loadCfg() async {
+    if (_cfg != null) {
+      setState(() {
+        _cfg = null;
+        _error = null;
+      });
+    }
     final r = await CastboxLicenseApi.billingConfig();
     if (!mounted) return;
-    setState(() => _cfg = r);
+    setState(() {
+      _cfg = r;
+      if (r.ok && r.data['tariffs'] is List) {
+        final tariffs = (r.data['tariffs'] as List).whereType<Map>().toList();
+        if (tariffs.isNotEmpty) {
+          final t = tariffs.first;
+          _devices = _asInt(t['max_devices'], 1);
+          _days = _asInt(t['duration_days'], 30);
+          _sessions = _asInt(t['max_sessions'], 1);
+        }
+      }
+    });
   }
 
   Future<void> _create() async {
-    final t = _selected;
-    if (t == null) {
-      setState(() => _error = 'Выберите тариф');
-      return;
-    }
     if (_contact.text.trim().isEmpty) {
       setState(() => _error = 'Укажите контакт (Telegram/WhatsApp/телефон)');
       return;
     }
+    final q = _computeQuote();
     setState(() {
       _busy = true;
       _error = null;
     });
     final r = await CastboxLicenseApi.createOrder(
-      plan: t['plan'].toString(),
-      durationDays: (t['duration_days'] as num).toInt(),
+      plan: (q['plan'] ?? 'custom').toString(),
+      durationDays: _asInt(q['duration_days'], 30),
+      maxDevices: _asInt(q['max_devices'], 1),
+      maxSessions: _asInt(q['max_sessions'], 1),
       contact: _contact.text.trim(),
       hwid: widget.hwid,
     );
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (r.ok) {
+      final orderCode = (r.data['order_code'] ?? '').toString().trim();
+      if (r.ok && orderCode.isNotEmpty) {
         _order = r;
       } else {
-        _error = cbxErrorText(r);
+        _error = r.ok
+            ? 'Сервер не вернул код заказа. Попробуйте позже.'
+            : cbxErrorText(r);
       }
     });
   }
@@ -1291,34 +1442,165 @@ class _CastboxBuyDialogState extends State<_CastboxBuyDialog> {
       final tariffs = (_cfg!.data['tariffs'] is List)
           ? (_cfg!.data['tariffs'] as List).whereType<Map>().toList()
           : <Map>[];
-      final cur = (_cfg!.data['currency'] ?? '').toString();
-      if (tariffs.isEmpty) body.add(const Text('Тарифы пока недоступны.'));
-      for (final t in tariffs) {
-        final label = (t['label'] ?? '').toString();
-        final sel = identical(_selected, t);
-        body.add(ListTile(
-          dense: true,
-          selected: sel,
-          leading: Icon(sel
-              ? Icons.radio_button_checked
-              : Icons.radio_button_unchecked),
-          title: Text(label.isNotEmpty
-              ? label
-              : '${t['plan']} · ${t['duration_days']} дн.'),
-          subtitle: Text(
-              '${t['duration_days']} дн. · устройств: ${t['max_devices'] ?? 1} · сессий: ${t['max_sessions'] ?? 1}'),
-          trailing: Text('${t['amount']} $cur',
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          onTap: () => setState(() => _selected = t),
-        ));
-      }
+      final cur = (_cfg!.data['currency'] ?? 'KZT').toString();
+      final cp = _customPricing();
+      final minDev = _asInt(cp['min_devices'], 1);
+      final maxDev = _asInt(cp['max_devices'], 20);
+      final minDays = _asInt(cp['min_days'], 7);
+      final maxDays = _asInt(cp['max_days'], 365);
+      final minSes = _asInt(cp['min_sessions'], 1);
+      final maxSes = _asInt(cp['max_sessions'], 10);
+      final q = _computeQuote();
+      final volPct = _asInt(q['volume_discount_pct'], 0);
+      final durPct = _asInt(q['duration_discount_pct'], 0);
+
       if (tariffs.isNotEmpty) {
-        body.add(TextField(
+        body.add(Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: tariffs.map((t) {
+            final label = (t['label'] ?? t['plan'] ?? '').toString();
+            final tDev = _asInt(t['max_devices'], 1);
+            final tDays = _asInt(t['duration_days'], 30);
+            final tSes = _asInt(t['max_sessions'], 1);
+            final selected =
+                _devices == tDev && _days == tDays && _sessions == tSes;
+            return ChoiceChip(
+              label: Text(label, style: const TextStyle(fontSize: 12)),
+              selected: selected,
+              onSelected: (_) => setState(() {
+                _devices = tDev;
+                _days = tDays;
+                _sessions = tSes;
+              }),
+            );
+          }).toList(),
+        ));
+        body.add(const SizedBox(height: 10));
+      }
+
+      Widget sliderHeader(String title, String val) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 12.5)),
+              Text(val,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700)),
+            ],
+          );
+
+      body.addAll([
+        sliderHeader('Количество ПК (ключей)', '$_devices ПК'),
+        Slider(
+          value: _devices.clamp(minDev, maxDev).toDouble(),
+          min: minDev.toDouble(),
+          max: maxDev.toDouble(),
+          divisions: (maxDev - minDev).clamp(1, 100),
+          label: '$_devices ПК',
+          onChanged: (v) => setState(() => _devices = v.round()),
+        ),
+        sliderHeader('Срок действия', '$_days дн.'),
+        Slider(
+          value: _days.clamp(minDays, maxDays).toDouble(),
+          min: minDays.toDouble(),
+          max: maxDays.toDouble(),
+          label: '$_days дн.',
+          onChanged: (v) => setState(() => _days = v.round()),
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: const [
+            [7, '7 дн.'],
+            [30, '30 дн.'],
+            [90, '90 дн. −10%'],
+            [180, '180 дн. −15%'],
+            [365, '365 дн. −25%'],
+          ].map((item) {
+            final dVal = item[0] as int;
+            final dLbl = item[1] as String;
+            return ChoiceChip(
+              label: Text(dLbl, style: const TextStyle(fontSize: 11)),
+              selected: _days == dVal,
+              onSelected: (_) => setState(() => _days = dVal),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        sliderHeader('Одновременных сессий на ключ', '$_sessions сес.'),
+        Slider(
+          value: _sessions.clamp(minSes, maxSes).toDouble(),
+          min: minSes.toDouble(),
+          max: maxSes.toDouble(),
+          divisions: (maxSes - minSes).clamp(1, 50),
+          label: '$_sessions сес.',
+          onChanged: (v) => setState(() => _sessions = v.round()),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+            border: Border.all(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${q['label']} · $_devices ПК · $_sessions сес. · $_days дн.',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    '${q['amount']} $cur',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              if (volPct > 0 || durPct > 0) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    if (volPct > 0)
+                      Text('Скидка за ПК −$volPct%',
+                          style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF10B981))),
+                    if (durPct > 0)
+                      Text('Скидка за срок −$durPct%',
+                          style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF10B981))),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 2),
+              Text(
+                'Отдельных ключей: $_devices шт. (1 ключ = 1 ПК + PDF)',
+                style: TextStyle(
+                    fontSize: 11, color: Theme.of(context).hintColor),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
           controller: _contact,
           decoration: const InputDecoration(
               labelText: 'Ваш контакт (Telegram / WhatsApp / телефон)'),
-        ));
-      }
+        ),
+      ]);
       if (_error != null) {
         body.add(Padding(
             padding: const EdgeInsets.only(top: 8),

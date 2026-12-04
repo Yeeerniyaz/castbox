@@ -1,0 +1,28 @@
+CastBox Remote Desktop
+Copyright (c) 2026 CastBox (https://castbox.yeee.kz)
+
+This software is a derivative work based on RustDesk:
+  Upstream project: https://github.com/rustdesk/rustdesk
+  Original license: GNU Affero General Public License v3.0 (GNU AGPL-3.0)
+
+CastBox client source code is publicly available under GNU AGPL-3.0 at:
+  https://github.com/Yeeerniyaz/castbox
+
+Full text of the GNU Affero General Public License v3.0 is included in the
+LICENCE file distributed with this software and available online at:
+  https://github.com/Yeeerniyaz/castbox/blob/main/LICENCE
+
+Summary of modifications vs upstream RustDesk (2025-2026):
+  - CastBox branding, UI localization, and About/Attribution links
+  - Accountless license key activation client (HWID binding, self-service rebind)
+  - Integrated Mesh P2P transport (Headscale/WireGuard ephemeral enrollment)
+  - Control Plane session gate integration and auto-update checks
+
+Commercial services notice:
+  The CastBox client software is free and open-source under GNU AGPL-3.0.
+  Paid plans on https://castbox.yeee.kz provide access to CastBox's hosted
+  server infrastructure (Mesh P2P, relay, connection gate) and technical support.
+
+Trademarks:
+  "RustDesk" is a trademark of its respective owners. CastBox is an independent
+  fork and is not affiliated with or endorsed by the RustDesk project.

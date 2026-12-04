@@ -584,7 +584,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(translate('Keep RustDesk background service')),
+                    Text(translate('Keep RustDesk background service')
+                        .replaceAll('RustDesk', 'CastBox')),
                     Text('* ${translate('Ignore Battery Optimizations')}',
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
@@ -1103,6 +1104,18 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               leading: Icon(Icons.code),
             ),
             SettingsTile(
+              title: Text('CastBox Source Code (GitHub)'),
+              onPressed: (context) =>
+                  launchUrlString('https://github.com/Yeeerniyaz/castbox'),
+              leading: Icon(Icons.open_in_new),
+            ),
+            SettingsTile(
+              title: Text('License: GNU AGPL-3.0'),
+              onPressed: (context) => launchUrlString(
+                  'https://github.com/Yeeerniyaz/castbox/blob/main/LICENCE'),
+              leading: Icon(Icons.gavel),
+            ),
+            SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>
                   launchUrlString('https://castbox.yeee.kz/#privacy'),
@@ -1213,9 +1226,10 @@ void showThemeSettings(OverlayDialogManager dialogManager) async {
 void showAbout(OverlayDialogManager dialogManager) {
   dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
-      title: Text(translate('About RustDesk')),
+      title: Text(
+          translate('About RustDesk').replaceAll('RustDesk', 'CastBox')),
       content: Wrap(direction: Axis.vertical, spacing: 10, children: [
-        Text('Castbox v$version'),
+        Text('CastBox v$version'),
         InkWell(
             onTap: () async {
               await launchUrl(Uri.parse('https://castbox.yeee.kz'));
@@ -1223,6 +1237,24 @@ void showAbout(OverlayDialogManager dialogManager) {
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
               child: Text('castbox.yeee.kz',
+                  style: TextStyle(decoration: TextDecoration.underline)),
+            )),
+        InkWell(
+            onTap: () async {
+              await launchUrl(Uri.parse('https://github.com/rustdesk/rustdesk'));
+            },
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Text('Based on RustDesk (GNU AGPL-3.0)',
+                  style: TextStyle(decoration: TextDecoration.underline)),
+            )),
+        InkWell(
+            onTap: () async {
+              await launchUrl(Uri.parse('https://github.com/Yeeerniyaz/castbox'));
+            },
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Text('Source Code: github.com/Yeeerniyaz/castbox',
                   style: TextStyle(decoration: TextDecoration.underline)),
             )),
       ]),

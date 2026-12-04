@@ -672,6 +672,12 @@ def build_flutter_deb(version, features):
     system2('rm tmpdeb/usr/bin/rustdesk || true')
     system2(
         f'cp -r {flutter_build_dir}/* tmpdeb/usr/share/rustdesk/')
+    system2('mkdir -p tmpdeb/usr/share/doc/castbox')
+    system2('cp ../LICENCE tmpdeb/usr/share/doc/castbox/LICENCE')
+    system2('cp ../LICENCE tmpdeb/usr/share/rustdesk/LICENCE')
+    if os.path.exists('../NOTICE'):
+        system2('cp ../NOTICE tmpdeb/usr/share/doc/castbox/NOTICE')
+        system2('cp ../NOTICE tmpdeb/usr/share/rustdesk/NOTICE')
     system2(
         'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/castbox.service')
     system2(
