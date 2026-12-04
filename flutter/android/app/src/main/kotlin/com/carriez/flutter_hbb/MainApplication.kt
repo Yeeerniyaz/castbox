@@ -51,8 +51,14 @@ class MainApplication : Application() {
                 pb.environment()["XDG_CONFIG_HOME"] = filesDir.absolutePath
                 pb.environment()["TMPDIR"] = cacheDir.absolutePath
                 pb.redirectErrorStream(true)
-                meshProcess = pb.start()
+                val proc = pb.start()
+                meshProcess = proc
                 Log.i(TAG, "castbox-mesh started (cbx-$safeModel)")
+                proc.inputStream.bufferedReader().forEachLine { line ->
+                    Log.i("CastboxMesh", line)
+                }
+                val code = proc.waitFor()
+                Log.w("CastboxMesh", "castbox-mesh exited with code $code")
             } catch (e: Throwable) {
                 Log.w(TAG, "castbox-mesh launch skipped: ${e.message}")
             }

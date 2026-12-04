@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/net/dnscache"
+	"tailscale.com/net/netmon"
 	"tailscale.com/tailcfg"
 	"tailscale.com/tsnet"
 )
@@ -30,6 +32,70 @@ const (
 )
 
 var idRegex = regexp.MustCompile(`(?m)^\s*id\s*=\s*['"]([0-9A-Za-z_-]{4,32})['"]`)
+
+func init() {
+	// On Android (CGO_ENABLED=0 GOOS=linux), /etc/resolv.conf and /etc/ssl/certs
+	// do not exist. Configure a pure-Go DNS resolver and Android CA cert paths.
+	if runtime.GOOS == "linux" || runtime.GOOS == "android" {
+		if _, err := os.Stat("/etc/resolv.conf"); err != nil {
+			dnsServers := []string{"1.1.1.1:53", "8.8.8.8:53"}
+			net.DefaultResolver = &net.Resolver{
+				PreferGo: true,
+				Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+					d := &net.Dialer{Timeout: 4 * time.Second}
+					var lastErr error
+					for _, srv := range dnsServers {
+						conn, err := d.DialContext(ctx, "udp", srv)
+						if err == nil {
+							return conn, nil
+						}
+						lastErr = err
+					}
+					return nil, lastErr
+				},
+			}
+			dnscache.Get().Forward = net.DefaultResolver
+		}
+		if os.Getenv("SSL_CERT_DIR") == "" {
+			var dirs []string
+			for _, dir := range []string{"/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"} {
+				if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+					dirs = append(dirs, dir)
+				}
+			}
+			if len(dirs) > 0 {
+				os.Setenv("SSL_CERT_DIR", strings.Join(dirs, ":"))
+			}
+		}
+		if runtime.GOOS == "android" {
+			// Android 11+ (SDK 30+) blocks netlink RTM_GETLINK for untrusted_app.
+			// Register a netlink-free interface getter using a UDP route probe.
+			netmon.RegisterInterfaceGetter(func() ([]netmon.Interface, error) {
+				var addrs []net.Addr
+				if conn, err := net.DialTimeout("udp4", "1.1.1.1:53", 2*time.Second); err == nil {
+					if ua, ok := conn.LocalAddr().(*net.UDPAddr); ok && ua.IP != nil {
+						addrs = append(addrs, &net.IPNet{IP: ua.IP, Mask: net.CIDRMask(24, 32)})
+					}
+					_ = conn.Close()
+				}
+				if len(addrs) == 0 {
+					addrs = append(addrs, &net.IPNet{IP: net.IPv4(192, 168, 1, 2), Mask: net.CIDRMask(24, 32)})
+				}
+				return []netmon.Interface{
+					{
+						Interface: &net.Interface{
+							Index: 1,
+							MTU:   1500,
+							Name:  "wlan0",
+							Flags: net.FlagUp | net.FlagRunning | net.FlagBroadcast | net.FlagMulticast,
+						},
+						AltAddrs: addrs,
+					},
+				}, nil
+			})
+		}
+	}
+}
 
 type tunnelEntry struct {
 	PeerIP    string `json:"peer_ip"`
@@ -150,6 +216,7 @@ func main() {
 	stateDir := flag.String("state-dir", defaultStateDir(), "Directory for tsnet state")
 	localCastbox := flag.String("local-castbox", fmt.Sprintf("127.0.0.1:%d", castboxDirectPort), "Local Castbox direct-server address")
 	apiAddr := flag.String("api-addr", "127.0.0.1:21120", "Local control HTTP API address")
+	verbose := flag.Bool("verbose", false, "Verbose tsnet logging")
 	flag.Parse()
 
 	hn := *hostname
@@ -165,12 +232,16 @@ func main() {
 		log.Fatalf("mkdir state-dir: %v", err)
 	}
 
+	logf := func(string, ...any) {}
+	if *verbose {
+		logf = log.Printf
+	}
 	srv := &tsnet.Server{
 		Hostname:   hn,
 		Dir:        *stateDir,
 		ControlURL: *controlURL,
 		AuthKey:    *authKey,
-		Logf:       func(string, ...any) {},
+		Logf:       logf,
 	}
 	defer srv.Close()
 
