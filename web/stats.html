@@ -3,922 +3,1140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Админ-панель и статистика — Castbox</title>
+  <title>Castbox Admin — Панель управления</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
   <link rel="icon" type="image/png" href="/assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F6F8FC;
-      --surface: #FFFFFF;
-      --ink: #0B1221;
-      --muted: #5B677D;
-      --dim: #94A3B8;
-      --blue: #1E5EFF;
-      --blue-hover: #1448D4;
-      --blue-soft: rgba(30, 94, 255, 0.10);
-      --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.12);
-      --red: #DC2626;
-      --red-soft: rgba(220, 38, 38, 0.11);
-      --amber: #D97706;
-      --amber-soft: rgba(217, 119, 6, 0.12);
-      --border: #E2E8F0;
-      --border-strong: #CBD5E1;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
-      --shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.14);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --bg: #070A11;
+      --bg-elev: #0D121E;
+      --card: #111827;
+      --card-2: #161F31;
+      --hover: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #F8FAFC;
+      --text-2: #CBD5E1;
+      --muted: #8492A6;
+      --dim: #526075;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10B981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --purple: #8B5CF6;
+      --purple-soft: rgba(139, 92, 246, 0.14);
+      --sidebar-w: 256px;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
+      height: 100%;
       font-family: var(--sans);
       background: var(--bg);
-      color: var(--ink);
+      color: var(--text);
       -webkit-font-smoothing: antialiased;
+      color-scheme: dark;
       line-height: 1.45;
+      font-size: 14px;
     }
     a { color: inherit; text-decoration: none; }
-    button, input, select { font-family: inherit; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .mono { font-family: var(--mono); }
 
-    .wrap { max-width: 1260px; margin: 0 auto; padding: 0 22px; }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.4); }
 
-    /* Header */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(246, 248, 252, 0.88);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
+    /* ================= AUTH SCREEN ================= */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(60% 50% at 50% 0%, rgba(59, 130, 246, 0.18), transparent 70%),
+        radial-gradient(40% 40% at 85% 90%, rgba(16, 185, 129, 0.08), transparent 70%),
+        var(--bg);
     }
-    .nav {
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(17, 24, 39, 0.86);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .auth-brand img { width: 40px; height: 40px; border-radius: 11px; }
+    .auth-brand h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .auth-brand span { font-size: 12px; color: var(--muted); display: block; }
+    .auth-err {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: var(--red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      color: #FCA5A5;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* ================= APP SHELL ================= */
+    .app-shell {
+      display: none;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-w);
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      transition: transform 0.22s ease;
+    }
+    .sb-head {
+      height: 64px;
+      padding: 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      min-height: 66px;
-      flex-wrap: wrap;
-      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
     }
-    .logo {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 18px;
-      letter-spacing: -0.03em;
-    }
-    .logo img { width: 32px; height: 32px; border-radius: 9px; }
-    .nav-right {
+    .sb-brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
     }
-    .nav-link {
-      padding: 8px 14px;
+    .sb-brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .sb-ver {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #93C5FD;
+      font-family: var(--mono);
+    }
+    .sb-nav {
+      flex: 1;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+    .sb-section {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      padding: 10px 10px 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
       border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
       font-size: 13.5px;
       font-weight: 600;
-      color: var(--muted);
-      transition: all 0.15s;
+      text-align: left;
+      transition: all 0.14s ease;
     }
-    .nav-link:hover { background: rgba(15, 23, 42, 0.05); color: var(--ink); }
-    .live-pill {
-      display: inline-flex;
-      align-items: center;
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.8; }
+    .nav-btn:hover { background: var(--hover); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.25);
+      color: #DBEAFE;
+    }
+    .nav-btn.active svg { color: var(--accent); opacity: 1; }
+    .nav-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-2);
+    }
+    .nav-btn.active .nav-count { background: rgba(59, 130, 246, 0.3); color: #fff; }
+    .nav-count.danger { background: var(--red-soft); color: #FCA5A5; }
+
+    .sb-foot {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
       gap: 8px;
-      padding: 7px 13px;
-      border-radius: 999px;
-      background: var(--surface);
+    }
+    .sb-server {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
       font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
     }
-    .live-dot {
+    .pulse-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 0 4px var(--green-soft);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      flex-shrink: 0;
+    }
+    .sb-foot-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
-    /* Buttons */
+    /* Main Column */
+    .main-col {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(60% 35% at 60% -10%, rgba(59, 130, 246, 0.09), transparent 70%),
+        var(--bg);
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 64px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(7, 10, 17, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .tb-left { display: flex; align-items: center; gap: 12px; }
+    .tb-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .tb-right { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      align-items: center;
+      justify-content: center;
+    }
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 99px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .content {
+      padding: 24px 28px 48px;
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    /* ================= KPI BENTO ================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .kpi-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .kpi-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kpi-ico svg { width: 17px; height: 17px; }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+    }
+    .kpi-meta {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .kpi-meta b { color: var(--text-2); font-weight: 700; }
+
+    /* ================= PANELS & CARDS ================= */
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .card-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .card-body { padding: 20px; }
+
+    /* Toolbar */
+    .toolbar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--dim);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.14s;
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-strong); background: var(--hover); }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ================= BUTTONS & FORMS ================= */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      min-height: 38px;
-      padding: 8px 15px;
-      border-radius: 10px;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--ink);
+      background: var(--card-2);
+      color: var(--text-2);
       font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.14s ease;
+      font-weight: 600;
+      transition: all 0.14s;
       white-space: nowrap;
     }
-    .btn:hover { background: #EFF6FF; border-color: var(--blue); color: var(--blue); }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); color: #fff; }
-    .btn-success { background: var(--green); border-color: var(--green); color: #fff; }
-    .btn-success:hover { background: #047857; border-color: #047857; color: #fff; }
-    .btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
-    .btn-danger:hover { background: #B91C1C; border-color: #B91C1C; color: #fff; }
-    .btn-soft-danger { background: #FEF2F2; border-color: #FECACA; color: var(--red); }
-    .btn-soft-danger:hover { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
-    .btn-soft-blue { background: #EFF6FF; border-color: #BFDBFE; color: var(--blue); }
-    .btn-soft-blue:hover { background: #DBEAFE; border-color: #93C5FD; color: var(--blue-hover); }
-    .btn-sm { min-height: 35px; padding: 6px 12px; font-size: 12.5px; border-radius: 9px; }
+    .btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-green { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.32); color: #6EE7B7; }
+    .btn-green:hover { background: rgba(16, 185, 129, 0.24); color: #ECFDF5; }
+    .btn-red { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.32); color: #FCA5A5; }
+    .btn-red:hover { background: rgba(239, 68, 68, 0.26); color: #FEF2F2; }
+    .btn-red-solid { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-red-solid:hover { background: #DC2626; }
+    .btn-blue-soft { background: var(--accent-soft); border-color: rgba(59, 130, 246, 0.3); color: #93C5FD; }
+    .btn-blue-soft:hover { background: rgba(59, 130, 246, 0.24); color: #EFF6FF; }
 
-    /* Login Card */
-    .auth-wrap {
-      min-height: calc(100vh - 90px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 36px 16px;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 32px;
-      box-shadow: var(--shadow-lg);
-    }
-    .auth-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .auth-head img { width: 42px; height: 42px; border-radius: 12px; }
-    .auth-head h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-    .auth-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 22px; }
     .field { margin-bottom: 15px; }
     .field label {
       display: block;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 6px;
     }
-    .input, .select {
+    .input, .select, .textarea {
       width: 100%;
-      min-height: 44px;
-      padding: 10px 14px;
-      border-radius: 11px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
-      background: #F8FAFC;
-      color: var(--ink);
-      font-size: 14px;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .input:focus, .select:focus {
-      outline: none;
-      background: #fff;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(30, 94, 255, 0.12);
-    }
-    .auth-err {
-      display: none;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #B91C1C;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 10px 13px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-    }
-
-    /* Dashboard Main */
-    #adminApp { display: none; padding: 26px 0 46px; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
-    }
-    .kpi-lbl { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 28px; font-weight: 850; letter-spacing: -0.03em; margin-bottom: 8px; }
-    .kpi-sub {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .kpi-sub b { color: var(--ink); }
-
-    /* Tabs */
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 7px;
-      border-radius: 14px;
-      box-shadow: var(--shadow-sm);
-    }
-    .tab-btn {
-      min-height: 42px;
-      padding: 9px 18px;
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--muted);
+      background: var(--bg-elev);
       font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.15s;
-    }
-    .tab-btn:hover { background: #F1F5F9; color: var(--ink); }
-    .tab-btn.active {
-      background: var(--blue);
-      color: #fff;
-      box-shadow: 0 6px 16px rgba(30, 94, 255, 0.24);
-    }
-    .tab-badge {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      background: rgba(15, 23, 42, 0.08);
-      color: inherit;
-    }
-    .tab-btn.active .tab-badge {
-      background: rgba(255, 255, 255, 0.22);
-      color: #fff;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* Cards & Tables */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 18px;
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card-head h2 { font-size: 17.5px; font-weight: 800; letter-spacing: -0.02em; }
-    .card-sub { font-size: 12.5px; color: var(--muted); font-weight: 600; }
-
-    /* Toolbar Search & Filters */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .search-input {
-      flex: 1;
-      min-width: 240px;
-      max-width: 390px;
-      min-height: 42px;
-      padding: 9px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border-strong);
-      background: #F8FAFC;
-      font-size: 13.5px;
-    }
-    .search-input:focus {
       outline: none;
-      background: #fff;
-      border-color: var(--blue);
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
-    .chip {
-      min-height: 36px;
-      padding: 6px 13px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #F8FAFC;
-      color: var(--muted);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.14s;
-    }
-    .chip:hover { border-color: var(--blue); color: var(--blue); }
-    .chip.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
+    .select option { background: var(--bg-elev); color: var(--text); }
 
+    /* ================= TABLES ================= */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
     th {
       text-align: left;
-      padding: 11px 12px;
-      font-size: 11.5px;
-      font-weight: 800;
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      background: #F8FAFC;
+      letter-spacing: 0.05em;
+      color: var(--dim);
+      background: rgba(255, 255, 255, 0.02);
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
     td {
-      padding: 13px 12px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--border);
-      vertical-align: top;
+      vertical-align: middle;
+      font-size: 13px;
     }
-    tr:last-child td { border-bottom: none; }
-    tr.row-banned { background: #FFF7F7; }
-    .mono { font-family: var(--mono); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.12s; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    tr.row-banned { background: rgba(239, 68, 68, 0.055); }
+    tr.row-banned:hover { background: rgba(239, 68, 68, 0.09); }
 
-    /* Status & Type Badges */
+    /* Device Cell */
+    .dev-cell { display: flex; align-items: flex-start; gap: 11px; }
+    .dev-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .dev-avatar.pc { background: var(--accent-soft); color: #93C5FD; }
+    .dev-avatar.mob { background: var(--green-soft); color: #6EE7B7; }
+    .dev-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .dev-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+    .dot-online { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+    .dot-offline { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+    .dev-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .copy-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.12s;
+      margin: 3px 4px 0 0;
+    }
+    .copy-chip:hover { border-color: var(--accent); color: #93C5FD; background: var(--accent-soft); }
+
+    /* Badges */
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
       white-space: nowrap;
     }
-    .b-on { background: var(--green-soft); color: var(--green); }
-    .b-off { background: #F1F5F9; color: var(--muted); }
-    .b-ban { background: var(--red-soft); color: var(--red); }
-    .b-exp { background: var(--amber-soft); color: var(--amber); }
-    .b-blue { background: var(--blue-soft); color: var(--blue); }
-    .b-phone { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
-    .b-pc { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
-    .id-badge {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 8px;
-      background: #F1F5F9;
-      border: 1px solid var(--border);
-      color: var(--ink);
-      margin: 2px 3px 2px 0;
-    }
+    .b-green { background: var(--green-soft); color: #6EE7B7; }
+    .b-blue { background: var(--accent-soft); color: #93C5FD; }
+    .b-red { background: var(--red-soft); color: #FCA5A5; }
+    .b-amber { background: var(--amber-soft); color: #FCD34D; }
+    .b-gray { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
 
-    .action-stack {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      align-items: center;
-    }
-
-    /* Preset Pills Grid */
-    .preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .preset-pill {
-      min-height: 38px;
-      padding: 7px 14px;
-      border-radius: 10px;
+    .seg-group {
+      display: inline-flex;
       border: 1px solid var(--border-strong);
-      background: #F8FAFC;
-      color: var(--ink);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-elev);
     }
-    .preset-pill:hover { border-color: var(--blue); color: var(--blue); background: #EFF6FF; }
-    .preset-pill.active { background: var(--red); border-color: var(--red); color: #fff; }
-    .preset-pill.active-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .seg-btn {
+      padding: 5px 8px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 0.12s, color 0.12s;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { background: var(--accent-soft); color: #93C5FD; }
+    .seg-btn.inf:hover { background: var(--green-soft); color: #6EE7B7; }
 
-    /* Form grids */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
+    .act-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .grid-ban { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+
     .kv-list { display: flex; flex-direction: column; gap: 10px; }
-    .kv {
+    .kv-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 13px;
-      border-radius: 10px;
-      background: #F8FAFC;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.025);
       border: 1px solid var(--border);
       font-size: 13px;
     }
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }
+    .kv-row span { color: var(--muted); }
+    .kv-row b { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
 
-    /* Modals */
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-pill {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.14s;
+    }
+    .preset-pill:hover { border-color: var(--accent); color: #93C5FD; }
+    .preset-pill.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .preset-pill.active-blue { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ================= MODALS ================= */
     .modal-backdrop {
-      display: none;
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(4px);
+      background: rgba(2, 6, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 18px;
+      z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 500px;
-      background: var(--surface);
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-lg);
-      padding: 24px;
-      animation: popIn 0.16s ease-out;
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.96) translateY(6px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
     }
     .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
     }
-    .modal-head h3 { font-size: 18px; font-weight: 800; }
+    .modal-head h3 { font-size: 15.5px; font-weight: 700; }
     .modal-close {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: #F8FAFC;
-      cursor: pointer;
-      font-size: 18px;
+      background: transparent;
       color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
     }
+    .modal-close:hover { background: var(--hover); color: #fff; }
+    .modal-body { padding: 20px; }
     .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
-      margin-top: 18px;
-      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    /* Toast */
+    /* ================= TOAST ================= */
     .toast {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 120;
-      background: #0F172A;
+      right: 22px;
+      bottom: 22px;
+      z-index: 200;
+      padding: 11px 16px;
+      border-radius: 11px;
+      background: #1E293B;
+      border: 1px solid var(--border-strong);
       color: #fff;
-      padding: 12px 18px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 700;
-      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.25);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
       opacity: 0;
       transform: translateY(12px);
       pointer-events: none;
       transition: all 0.2s ease;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
-    .toast.err { background: var(--red); }
-    .toast.ok { background: var(--green); }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.45); background: #0B2620; color: #A7F3D0; }
+    .toast.err { border-color: rgba(239, 68, 68, 0.45); background: #2A1215; color: #FECACA; }
 
-    @media (max-width: 960px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .two-col { grid-template-columns: 1fr; }
+    .sb-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 45;
+    }
+    .sb-backdrop.open { display: block; }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-ban, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-col { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 16px 16px 40px; }
+      .sync-chip { display: none; }
     }
     @media (max-width: 560px) {
-      .wrap { padding: 0 14px; }
       .kpi-grid { grid-template-columns: 1fr; }
-      .tab-btn { flex: 1 1 auto; justify-content: center; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      <a href="/" class="logo">
-        <img src="/assets/icon.svg" alt="Castbox" />
-        <span>Castbox Admin</span>
-      </a>
-      <div class="nav-right">
-        <a href="/" class="nav-link">На сайт</a>
-        <div class="live-pill">
-          <span class="live-dot"></span>
-          <span id="updated-at">Ожидание входа</span>
-        </div>
-        <button class="btn btn-sm" id="btnRefresh" style="display:none;" onclick="loadStats()">Обновить</button>
-        <button class="btn btn-sm btn-soft-danger" id="btnLogout" style="display:none;" onclick="logoutAdmin()">Выйти</button>
-      </div>
-    </div>
-  </header>
 
-  <!-- Clean Embedded Login Card -->
-  <section class="auth-wrap" id="authGate">
-    <div class="auth-card">
-      <div class="auth-head">
+  <!-- ================= AUTH GATE ================= -->
+  <section class="auth-screen" id="authGate">
+    <div class="auth-box">
+      <div class="auth-brand">
         <img src="/assets/icon.svg" alt="Castbox" />
         <div>
-          <h1>Вход в управление</h1>
-          <div style="font-size:12.5px; color:var(--muted);">Панель администратора Castbox</div>
+          <h1>Castbox Admin</h1>
+          <span>Управление устройствами и серверами</span>
         </div>
       </div>
-      <p class="auth-sub">Войдите для просмотра подключённых устройств, продления доступа и управления блокировками.</p>
       <div class="auth-err" id="authErr"></div>
       <form onsubmit="submitAdminLogin(event)">
         <div class="field">
-          <label for="admLogin">Логин</label>
+          <label for="admLogin">Логин администратора</label>
           <input type="text" id="admLogin" class="input" placeholder="yeeerniyaz" autocomplete="username" required />
         </div>
         <div class="field">
           <label for="admPass">Пароль</label>
-          <input type="password" id="admPass" class="input" placeholder="Введите пароль" autocomplete="current-password" required />
+          <input type="password" id="admPass" class="input" placeholder="••••••••" autocomplete="current-password" required />
         </div>
-        <button type="submit" id="btnLoginSubmit" class="btn btn-primary" style="width:100%; min-height:46px; font-size:14.5px;">Войти в панель</button>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary" style="width:100%; padding:11px 16px; font-size:14px;">Войти в панель</button>
       </form>
     </div>
   </section>
 
-  <!-- Authenticated Admin Workspace -->
-  <main class="wrap" id="adminApp">
-    <!-- Top KPI Strip -->
-    <div class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-lbl">Зарегистрировано устройств</div>
-        <div class="kpi-val" id="kpi-peers-total">—</div>
-        <div class="kpi-sub">
-          <span>Сегодня: <b id="kpi-peers-today">—</b></span>
-          <span>Онлайн: <b id="kpi-peers-online">—</b></span>
+  <!-- ================= APP SHELL ================= -->
+  <div class="sb-backdrop" id="sbBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <div class="app-shell" id="adminApp">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-head">
+        <a href="/" class="sb-brand">
+          <img src="/assets/icon.svg" alt="Castbox" />
+          <span>Castbox</span>
+        </a>
+        <span class="sb-ver">v1.5.3</span>
+      </div>
+
+      <nav class="sb-nav">
+        <div class="sb-section">Управление</div>
+        <button class="nav-btn active" data-tab="devices" onclick="switchTab('devices')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Устройства</span>
+          <span class="nav-count" id="tabBadgeDevices">0</span>
+        </button>
+
+        <button class="nav-btn" data-tab="bans" onclick="switchTab('bans')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          <span>Блокировки</span>
+          <span class="nav-count danger" id="tabBadgeBans">0</span>
+        </button>
+
+        <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Триал и контакты</span>
+        </button>
+
+        <div class="sb-section">Инфраструктура</div>
+        <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Серверы и статистика</span>
+        </button>
+      </nav>
+
+      <div class="sb-foot">
+        <div class="sb-server">
+          <span class="pulse-dot"></span>
+          <div>
+            <div style="font-weight:700;font-size:12px;">Relay 82.70.51.255</div>
+            <div style="font-size:11px;color:var(--muted);">hbbs / hbbr активен</div>
+          </div>
+        </div>
+        <div class="sb-foot-actions">
+          <a href="/" class="btn btn-sm">На сайт</a>
+          <button class="btn btn-sm btn-red" onclick="logoutAdmin()">Выйти</button>
         </div>
       </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Сессий удалённого стола</div>
-        <div class="kpi-val" id="kpi-sessions-total">—</div>
-        <div class="kpi-sub">
-          <span>За сегодня: <b id="kpi-sessions-today">—</b></span>
-          <span>Активных реле: <b id="kpi-relays-active">—</b></span>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="tb-left">
+          <button class="menu-toggle" onclick="toggleSidebar(true)" aria-label="Меню">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="tb-title" id="topTitle">Устройства и доступ</div>
         </div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Устройств по HWID / Телефонов</div>
-        <div class="kpi-val" id="kpi-hwid-total">—</div>
-        <div class="kpi-sub">
-          <span>С ограничением: <b id="kpi-hwid-banned" style="color:var(--red);">—</b></span>
-          <span>Смартфонов: <b id="kpi-hwid-phones" style="color:var(--green);">—</b></span>
+        <div class="tb-right">
+          <div class="sync-chip">
+            <span class="pulse-dot" style="width:6px;height:6px;"></span>
+            <span id="updated-at">Синхронизация...</span>
+          </div>
+          <button class="btn btn-sm" id="btnAutoToggle" onclick="toggleAutoRefresh()">Авто: 12с</button>
+          <button class="btn btn-sm btn-primary" onclick="loadStats(true)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Обновить
+          </button>
         </div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Скачивания / Посетители сайта</div>
-        <div class="kpi-val" id="kpi-downloads-total">—</div>
-        <div class="kpi-sub">
-          <span>Скачали сегодня: <b id="kpi-downloads-today">—</b></span>
-          <span>Уник. IP: <b id="kpi-visitors-total">—</b></span>
+      </header>
+
+      <main class="content">
+        <!-- KPI Bento Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Устройства в сети</span>
+              <span class="kpi-ico" style="background:var(--accent-soft);color:#93C5FD;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </span>
+            </div>
+            <div class="kpi-val" id="kpi-peers-total">—</div>
+            <div class="kpi-meta">
+              <span>Онлайн: <b id="kpi-peers-online" style="color:var(--green);">—</b></span>
+              <span>Сегодня: <b id="kpi-peers-today">—</b></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Сессии удалённого стола</span>
+              <span class="kpi-ico" style="background:var(--purple-soft);color:#C4B5FD;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </span>
+            </div>
+            <div class="kpi-val" id="kpi-sessions-total">—</div>
+            <div class="kpi-meta">
+              <span>Сегодня: <b id="kpi-sessions-today">—</b></span>
+              <span>Реле: <b id="kpi-relays-active">—</b></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Реестр HWID и смартфоны</span>
+              <span class="kpi-ico" style="background:var(--green-soft);color:#6EE7B7;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+            </div>
+            <div class="kpi-val" id="kpi-hwid-total">—</div>
+            <div class="kpi-meta">
+              <span>Ограничено: <b id="kpi-hwid-banned" style="color:#FCA5A5;">—</b></span>
+              <span>Телефоны: <b id="kpi-hwid-phones" style="color:#6EE7B7;">—</b></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Скачивания с сайта</span>
+              <span class="kpi-ico" style="background:var(--amber-soft);color:#FCD34D;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </span>
+            </div>
+            <div class="kpi-val" id="kpi-downloads-total">—</div>
+            <div class="kpi-meta">
+              <span>Сегодня: <b id="kpi-downloads-today">—</b></span>
+              <span>Уник. IP: <b id="kpi-visitors-total">—</b></span>
+            </div>
+          </div>
         </div>
-      </div>
+
+        <!-- ================= TAB 1: DEVICES ================= -->
+        <section class="panel active" id="panel-devices">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Зарегистрированные устройства</div>
+                <div class="card-sub">Привязка ПК по материнской плате (HWID) и смартфоны · клик по ID или HWID копирует в буфер</div>
+              </div>
+              <span class="badge b-blue" id="hwid-kpi">Загрузка...</span>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="devSearch" class="search-input" placeholder="Поиск по имени ПК, Castbox ID, HWID, мат. плате, IP..." oninput="renderDevicesTable()" />
+              </div>
+              <div class="filter-pills" id="devFilterChips">
+                <button class="pill active" onclick="setDevFilter('all', this)">Все</button>
+                <button class="pill" onclick="setDevFilter('online', this)">Онлайн</button>
+                <button class="pill" onclick="setDevFilter('pc', this)">ПК</button>
+                <button class="pill" onclick="setDevFilter('mobile', this)">Смартфоны</button>
+                <button class="pill" onclick="setDevFilter('banned', this)">Ограничены</button>
+                <button class="pill" onclick="setDevFilter('unlimited', this)">Безлимит</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Устройство и HWID</th>
+                    <th>Castbox ID / IP</th>
+                    <th>Статус доступа</th>
+                    <th>Продлить доступ</th>
+                    <th style="text-align:right;">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="hwid-devices-tbody">
+                  <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:32px;">Загрузка устройств...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 2: BANS ================= -->
+        <section class="panel" id="panel-bans">
+          <div class="grid-ban">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Новая блокировка</div>
+                  <div class="card-sub">Мгновенно ограничит доступ ПК</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="field">
+                  <label>Тип цели</label>
+                  <select id="banType" class="select" onchange="onBanTypeChange()">
+                    <option value="hwid">Мат. плата (HWID)</option>
+                    <option value="id">Castbox ID</option>
+                    <option value="ip">IP-адрес</option>
+                    <option value="all">ВСЕ ПК (*)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Значение (HWID / ID / IP)</label>
+                  <input type="text" id="banValue" class="input mono" placeholder="MB-XXXX..." />
+                </div>
+                <div class="field">
+                  <label>Заметка (необязательно)</label>
+                  <input type="text" id="banLabel" class="input" placeholder="Например: Офис ПК-2" />
+                </div>
+                <div class="field">
+                  <label>Срок блокировки</label>
+                  <input type="hidden" id="banDuration" value="0" />
+                  <div class="preset-row" id="inlineBanDurPills">
+                    <button type="button" class="preset-pill active" onclick="pickInlineBanDur('0', this)">Навсегда</button>
+                    <button type="button" class="preset-pill" onclick="pickInlineBanDur('60', this)">1 ч</button>
+                    <button type="button" class="preset-pill" onclick="pickInlineBanDur('1440', this)">1 день</button>
+                    <button type="button" class="preset-pill" onclick="pickInlineBanDur('10080', this)">7 дн</button>
+                    <button type="button" class="preset-pill" onclick="pickInlineBanDur('custom', this)">До даты</button>
+                  </div>
+                  <div id="banCustomWrap" style="display:none;">
+                    <input type="datetime-local" id="banCustomUntil" class="input" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Причина</label>
+                  <input type="text" id="banReason" class="input" placeholder="Доступ ограничен администратором" />
+                </div>
+                <button class="btn btn-red-solid" style="width:100%;" onclick="submitBan()">Заблокировать</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Список блокировок</div>
+                  <div class="card-sub">Активные и завершённые ограничения</div>
+                </div>
+                <span class="badge b-red" id="bans-kpi">Загрузка...</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID бана</th>
+                      <th>Тип</th>
+                      <th>Значение</th>
+                      <th>Причина</th>
+                      <th>Осталось</th>
+                      <th>Статус</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="bans-tbody">
+                    <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:28px;">Загрузка...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 3: SETTINGS ================= -->
+        <section class="panel" id="panel-settings">
+          <div class="card" style="max-width:780px;">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Настройки пробного периода и контактов</div>
+                <div class="card-sub">Эти параметры и контакты показываются в приложении Castbox при окончании доступа</div>
+              </div>
+              <span id="setSavedMsg" style="font-size:13px;font-weight:700;color:var(--green);"></span>
+            </div>
+            <div class="card-body">
+              <div class="grid-2">
+                <div class="field">
+                  <label>Пробный период для новых ПК</label>
+                  <select id="setTrialEnabled" class="select">
+                    <option value="true">Включён (авто-ограничение после триала)</option>
+                    <option value="false">Выключен (доступ без ограничений)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Длительность триала (в часах)</label>
+                  <input type="number" id="setTrialHours" class="input mono" min="1" max="8760" value="24" />
+                </div>
+                <div class="field">
+                  <label>Показывать уведомление при входе (если доступ есть)</label>
+                  <select id="setShowNotice" class="select">
+                    <option value="false">Нет — только при блокировке</option>
+                    <option value="true">Да — при каждом запуске</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Telegram поддержки</label>
+                  <input type="text" id="setTg" class="input" placeholder="@yeeeerniyaz" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Телефон / WhatsApp поддержки</label>
+                <input type="text" id="setPhone" class="input" placeholder="+7 706 606 63 23" />
+              </div>
+              <div class="field">
+                <label>Текст уведомления при истечении доступа</label>
+                <textarea id="setExpiredMsg" class="textarea" rows="3" placeholder="Пробный период завершён. Свяжитесь с поддержкой для продления."></textarea>
+              </div>
+              <button class="btn btn-primary" onclick="saveTrialSettings()">Сохранить настройки</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 4: ANALYTICS ================= -->
+        <section class="panel" id="panel-analytics">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Состояние серверов</div></div>
+              <div class="card-body"><div class="kv-list" id="servers-kv"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">Скачивания и просмотры</div></div>
+              <div class="card-body"><div class="kv-list" id="downloads-kv"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">Активность по дням</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Дата</th><th>Активные ПК</th><th>Новые</th><th>Сессии</th><th>Посетители</th><th>Просмотры</th><th>Скачивания</th></tr>
+                </thead>
+                <tbody id="daily-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">Все пиры hbbs</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Castbox ID</th><th>Статус</th><th>Система</th><th>Железо</th><th>IP</th><th>Последняя активность</th><th>Входы</th></tr>
+                </thead>
+                <tbody id="peers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Последние сессии</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Начало</th><th>Конец</th><th>Длит.</th><th>IP</th><th>UUID</th><th>Статус</th></tr>
+                  </thead>
+                  <tbody id="sessions-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Заблокированные попытки</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Время</th><th>Сервис</th><th>IP</th><th>Причина</th></tr>
+                  </thead>
+                  <tbody id="blocked-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
+  </div>
 
-    <!-- Navigation Tabs -->
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="devices" onclick="switchTab('devices')">
-        <span>Устройства и доступ</span>
-        <span class="tab-badge" id="tabBadgeDevices">0</span>
-      </button>
-      <button class="tab-btn" data-tab="bans" onclick="switchTab('bans')">
-        <span>Баны</span>
-        <span class="tab-badge" id="tabBadgeBans">0</span>
-      </button>
-      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
-        <span>Настройки триала и контактов</span>
-      </button>
-      <button class="tab-btn" data-tab="analytics" onclick="switchTab('analytics')">
-        <span>Серверы и статистика</span>
-      </button>
-    </div>
-
-    <!-- TAB 1: Devices & Access Control -->
-    <section class="tab-panel active" id="panel-devices">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Устройства (привязка к материнской плате и смартфоны)</h2>
-            <div class="card-sub">Забаненный ПК не может подключаться сам, но к нему могут подключиться разрешённые ПК. Смартфоны не имеют своего бана и подключаются только к незабаненным ПК.</div>
-          </div>
-          <span class="badge b-blue" id="hwid-kpi">Загрузка...</span>
-        </div>
-
-        <div class="toolbar">
-          <input type="text" id="devSearch" class="search-input" placeholder="Поиск по имени ПК, HWID, мат. плате, Castbox ID, IP..." oninput="renderDevicesTable()" />
-          <div class="chips" id="devFilterChips">
-            <button class="chip active" onclick="setDevFilter('all', this)">Все</button>
-            <button class="chip" onclick="setDevFilter('online', this)">Онлайн</button>
-            <button class="chip" onclick="setDevFilter('pc', this)">Только ПК</button>
-            <button class="chip" onclick="setDevFilter('mobile', this)">Смартфоны</button>
-            <button class="chip" onclick="setDevFilter('banned', this)">Забанены / Истёк</button>
-            <button class="chip" onclick="setDevFilter('unlimited', this)">Безлимит ∞</button>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Тип и статус</th>
-                <th>ПК / Плата (HWID)</th>
-                <th>Castbox ID / IP / Пользователь</th>
-                <th>Управление сроком</th>
-                <th>Блокировка и действия</th>
-              </tr>
-            </thead>
-            <tbody id="hwid-devices-tbody">
-              <tr><td colspan="5">Загрузка устройств...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: Ban Manager -->
-    <section class="tab-panel" id="panel-bans">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Создать блокировку вручную</h2>
-            <div class="card-sub">Блокировка по материнской плате HWID сохраняется даже при смене Castbox ID или переустановке Windows</div>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Тип блокировки</label>
-            <select id="banType" class="select" onchange="onBanTypeChange()">
-              <option value="hwid">Материнская плата (HWID)</option>
-              <option value="id">Castbox ID</option>
-              <option value="ip">IP-адрес</option>
-              <option value="all">Глобальный бан (ВСЕ ПК)</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Значение (HWID / ID / IP)</label>
-            <input type="text" id="banValue" class="input mono" placeholder="MB-XXXX... или Castbox ID" />
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Причина (покажется в окне на ПК)</label>
-            <input type="text" id="banReason" class="input" placeholder="Доступ ограничен администратором" />
-          </div>
-        </div>
-
-        <div style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--muted);">Длительность бана:</div>
-        <div class="preset-row" id="inlineBanDurPills">
-          <button type="button" class="preset-pill active" data-dur="0" onclick="pickInlineBanDur('0', this)">Навсегда</button>
-          <button type="button" class="preset-pill" data-dur="15" onclick="pickInlineBanDur('15', this)">15 мин</button>
-          <button type="button" class="preset-pill" data-dur="60" onclick="pickInlineBanDur('60', this)">1 час</button>
-          <button type="button" class="preset-pill" data-dur="360" onclick="pickInlineBanDur('360', this)">6 часов</button>
-          <button type="button" class="preset-pill" data-dur="1440" onclick="pickInlineBanDur('1440', this)">24 часа</button>
-          <button type="button" class="preset-pill" data-dur="4320" onclick="pickInlineBanDur('4320', this)">3 дня</button>
-          <button type="button" class="preset-pill" data-dur="10080" onclick="pickInlineBanDur('10080', this)">7 дней</button>
-          <button type="button" class="preset-pill" data-dur="43200" onclick="pickInlineBanDur('43200', this)">30 дней</button>
-          <button type="button" class="preset-pill" data-dur="custom" onclick="pickInlineBanDur('custom', this)">Выбрать дату</button>
-        </div>
-        <input type="hidden" id="banDuration" value="0" />
-        <input type="hidden" id="banLabel" value="" />
-        <div id="banCustomWrap" style="display:none; max-width:300px; margin-bottom:14px;">
-          <input type="datetime-local" id="banCustomUntil" class="input" />
-        </div>
-
-        <button class="btn btn-danger" style="min-height:44px;padding:10px 24px;" onclick="submitBan()">Заблокировать устройство</button>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>Список блокировок</h2>
-          <span class="badge b-ban" id="bans-kpi">Активных банов: 0</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID бана</th>
-                <th>Тип</th>
-                <th>Цель (HWID / ID / IP)</th>
-                <th>Устройство / Причина</th>
-                <th>Срок / Осталось</th>
-                <th>Статус</th>
-                <th>Действие</th>
-              </tr>
-            </thead>
-            <tbody id="bans-tbody">
-              <tr><td colspan="7">Банов пока нет</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: Trial & Contact Settings -->
-    <section class="tab-panel" id="panel-settings">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Настройки авто-триала (1 день) и окна блокировки</h2>
-            <div class="card-sub">Изменения вступают в силу на всех устройствах мгновенно без пересборки клиентов</div>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Авто-триал на новых ПК</label>
-            <select id="setTrialEnabled" class="select">
-              <option value="true">Включён (автобан по истечении)</option>
-              <option value="false">Выключен (все безлимит)</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Длительность триала (часов, 24 = 1 день)</label>
-            <input type="number" id="setTrialHours" class="input" value="24" min="1" />
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Окно при входе без бана</label>
-            <select id="setShowNotice" class="select">
-              <option value="false">Не показывать (окно только в бане)</option>
-              <option value="true">Показывать дату окончания</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Telegram администратора</label>
-            <input type="text" id="setTg" class="input mono" placeholder="@yeeeerniyaz" />
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Телефон / WhatsApp</label>
-            <input type="text" id="setPhone" class="input mono" placeholder="+7 706 606 63 23" />
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Заголовок / текст при окончании</label>
-            <input type="text" id="setExpiredMsg" class="input" placeholder="Пробный период (1 день) на этом компьютере закончился." />
-          </div>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <button class="btn btn-primary" style="min-height:44px;padding:10px 24px;" onclick="saveTrialSettings()">Сохранить настройки</button>
-          <span id="setSavedMsg" style="font-size:13px;font-weight:700;color:var(--green);"></span>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: Servers & Raw Analytics -->
-    <section class="tab-panel" id="panel-analytics">
-      <div class="two-col" style="margin-bottom:18px;">
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Скачивания и просмотры сайта</h2></div>
-          <div class="kv-list" id="downloads-kv"></div>
-        </div>
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Состояние серверов</h2></div>
-          <div class="kv-list" id="servers-kv"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>Статистика по дням</h2>
-          <span class="card-sub">Устройства · Сессии · Посетители · Скачивания</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Дата</th>
-                <th>Активных устройств</th>
-                <th>Новых устройств</th>
-                <th>Сессий удалённого стола</th>
-                <th>Посетителей (IP)</th>
-                <th>Просмотров</th>
-                <th>Скачиваний</th>
-              </tr>
-            </thead>
-            <tbody id="daily-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>База узлов сервера связи (hbbs)</h2>
-          <span class="card-sub">82.70.51.255 · db_v2.sqlite3</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Castbox ID</th>
-                <th>Статус</th>
-                <th>Система / Хост / Пользователь</th>
-                <th>CPU / RAM</th>
-                <th>IP</th>
-                <th>Активность (UTC)</th>
-                <th>Входов</th>
-              </tr>
-            </thead>
-            <tbody id="peers-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="two-col">
-        <div class="card">
-          <div class="card-head"><h2>Недавние сессии</h2></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Старт</th><th>Финиш</th><th>Длит.</th><th>IP</th><th>UUID</th><th>Статус</th></tr>
-              </thead>
-              <tbody id="sessions-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Отражённые сканирования / угрозы</h2></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Время</th><th>Сервис</th><th>IP</th><th>Результат</th></tr>
-              </thead>
-              <tbody id="blocked-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Access Duration Modal (replaces prompt) -->
-  <div class="modal-backdrop" id="accessModal">
+  <!-- ================= MODAL: ACCESS ================= -->
+  <div class="modal-backdrop" id="accessModal" onclick="if(event.target===this)closeModal('accessModal')">
     <div class="modal">
       <div class="modal-head">
-        <div>
-          <h3>Срок доступа для ПК</h3>
-          <div style="font-size:13px;color:var(--muted);margin-top:3px;" id="accessModalTarget"></div>
-        </div>
+        <h3>Управление доступом</h3>
         <button class="modal-close" onclick="closeModal('accessModal')">×</button>
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">Быстрый выбор срока:</div>
-      <div class="preset-row">
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_hours:12})">+12 часов</button>
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_days:1})">+1 день</button>
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_days:3})">+3 дня</button>
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_days:7})">+7 дней</button>
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_days:30})">+30 дней</button>
-        <button class="preset-pill" onclick="applyQuickAccess('paid',{add_days:90})">+90 дней</button>
-        <button class="preset-pill active-blue" onclick="applyQuickAccess('unlimited',{})">Безлимит ∞</button>
-        <button class="preset-pill" style="border-color:#FCA5A5;color:var(--red);" onclick="applyQuickAccess('expire_now',{})">Завершить сейчас</button>
-      </div>
-      <div class="field">
-        <label for="accessExactDt">Или установите точную дату окончания:</label>
-        <input type="datetime-local" id="accessExactDt" class="input" />
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Устройство: <b id="accessModalTarget" style="color:var(--text);"></b></div>
+        <div class="preset-row">
+          <button class="preset-pill" onclick="applyQuickAccess('paid', {add_days:1})">+1 день</button>
+          <button class="preset-pill" onclick="applyQuickAccess('paid', {add_days:7})">+7 дней</button>
+          <button class="preset-pill" onclick="applyQuickAccess('paid', {add_days:30})">+30 дней</button>
+          <button class="preset-pill" onclick="applyQuickAccess('paid', {add_days:365})">+1 год</button>
+          <button class="preset-pill active-blue" onclick="applyQuickAccess('unlimited')">Безлимит ∞</button>
+        </div>
+        <div class="field" style="margin-top:16px;margin-bottom:0;">
+          <label>Или укажите точную дату окончания</label>
+          <input type="datetime-local" id="accessExactDt" class="input" />
+        </div>
       </div>
       <div class="modal-foot">
         <button class="btn" onclick="closeModal('accessModal')">Отмена</button>
@@ -927,57 +1145,53 @@
     </div>
   </div>
 
-  <!-- Device Ban Modal -->
-  <div class="modal-backdrop" id="banModal">
+  <!-- ================= MODAL: BAN ================= -->
+  <div class="modal-backdrop" id="banModal" onclick="if(event.target===this)closeModal('banModal')">
     <div class="modal">
       <div class="modal-head">
-        <div>
-          <h3>Заблокировать ПК</h3>
-          <div style="font-size:13px;color:var(--muted);margin-top:3px;" id="banModalTitle"></div>
-        </div>
+        <h3>Заблокировать ПК</h3>
         <button class="modal-close" onclick="closeModal('banModal')">×</button>
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">На какой срок:</div>
-      <div class="preset-row" id="modalBanPills">
-        <button class="preset-pill active" data-dur="0" onclick="pickModalBanDur('0', this)">Навсегда</button>
-        <button class="preset-pill" data-dur="15" onclick="pickModalBanDur('15', this)">15 мин</button>
-        <button class="preset-pill" data-dur="60" onclick="pickModalBanDur('60', this)">1 час</button>
-        <button class="preset-pill" data-dur="360" onclick="pickModalBanDur('360', this)">6 часов</button>
-        <button class="preset-pill" data-dur="1440" onclick="pickModalBanDur('1440', this)">24 часа</button>
-        <button class="preset-pill" data-dur="4320" onclick="pickModalBanDur('4320', this)">3 дня</button>
-        <button class="preset-pill" data-dur="10080" onclick="pickModalBanDur('10080', this)">7 дней</button>
-        <button class="preset-pill" data-dur="43200" onclick="pickModalBanDur('43200', this)">30 дней</button>
-        <button class="preset-pill" data-dur="custom" onclick="pickModalBanDur('custom', this)">Дата</button>
-      </div>
-      <div id="modalBanCustomWrap" class="field" style="display:none;">
-        <label>Разбанить автоматически:</label>
-        <input type="datetime-local" id="modalBanCustomDt" class="input" />
-      </div>
-      <div class="field">
-        <label>Причина (покажется пользователю):</label>
-        <input type="text" id="modalBanReason" class="input" placeholder="Доступ ограничен администратором" />
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Цель: <b id="banModalTitle" style="color:var(--text);"></b></div>
+        <div class="field">
+          <label>Срок блокировки</label>
+          <div class="preset-row" id="modalBanPills">
+            <button type="button" class="preset-pill active" data-dur="0" onclick="pickModalBanDur('0', this)">Навсегда</button>
+            <button type="button" class="preset-pill" data-dur="60" onclick="pickModalBanDur('60', this)">1 час</button>
+            <button type="button" class="preset-pill" data-dur="1440" onclick="pickModalBanDur('1440', this)">1 день</button>
+            <button type="button" class="preset-pill" data-dur="10080" onclick="pickModalBanDur('10080', this)">7 дней</button>
+            <button type="button" class="preset-pill" data-dur="custom" onclick="pickModalBanDur('custom', this)">До даты</button>
+          </div>
+          <div id="modalBanCustomWrap" style="display:none;">
+            <input type="datetime-local" id="modalBanCustomDt" class="input" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Причина (покажется пользователю)</label>
+          <input type="text" id="modalBanReason" class="input" placeholder="Доступ ограничен администратором" />
+        </div>
       </div>
       <div class="modal-foot">
         <button class="btn" onclick="closeModal('banModal')">Отмена</button>
-        <button class="btn btn-danger" onclick="confirmDeviceBan()">Заблокировать</button>
+        <button class="btn btn-red-solid" onclick="confirmDeviceBan()">Заблокировать</button>
       </div>
     </div>
   </div>
 
-  <!-- Delete Confirm Modal -->
-  <div class="modal-backdrop" id="deleteModal">
-    <div class="modal" style="max-width:420px;">
+  <!-- ================= MODAL: DELETE ================= -->
+  <div class="modal-backdrop" id="deleteModal" onclick="if(event.target===this)closeModal('deleteModal')">
+    <div class="modal" style="max-width:400px;">
       <div class="modal-head">
-        <div>
-          <h3>Удалить запись устройства?</h3>
-          <div style="font-size:13px;color:var(--muted);margin-top:4px;" id="deleteModalTarget"></div>
-        </div>
+        <h3>Удалить устройство</h3>
         <button class="modal-close" onclick="closeModal('deleteModal')">×</button>
       </div>
-      <p style="font-size:13.5px;color:var(--muted);">Устройство удалится из списка, а при следующем запуске зарегистрируется заново с новыми счётчиками.</p>
+      <div class="modal-body">
+        <p style="font-size:13.5px;color:var(--text-2);">Удалить запись <b id="deleteModalTarget" style="color:#fff;"></b> из реестра устройств?</p>
+      </div>
       <div class="modal-foot">
         <button class="btn" onclick="closeModal('deleteModal')">Отмена</button>
-        <button class="btn btn-danger" onclick="confirmDeleteDevice()">Удалить</button>
+        <button class="btn btn-red-solid" onclick="confirmDeleteDevice()">Удалить</button>
       </div>
     </div>
   </div>
@@ -985,6 +1199,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    let statsTimer = null;
+    let autoRefreshOn = true;
     let allDevicesCache = [];
     let devFilter = 'all';
     let settingsLoaded = false;
@@ -992,7 +1208,13 @@
     let activeBanCtx = null;
     let modalBanDur = '0';
     let activeDeleteKey = '';
-    let statsTimer = null;
+
+    const TAB_TITLES = {
+      devices: 'Устройства и доступ',
+      bans: 'Блокировки (HWID / ID / IP)',
+      settings: 'Настройки триала и контактов',
+      analytics: 'Серверы и статистика'
+    };
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1006,16 +1228,35 @@
       el._t = setTimeout(() => { el.className = 'toast'; }, 2800);
     }
 
+    function copyText(val, label) {
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        showToast('Скопировано: ' + (label || val));
+      }).catch(() => {});
+    }
+
     function getToken() {
-      return sessionStorage.getItem('castbox_admin_session') || '';
+      return localStorage.getItem('castbox_admin_session') || sessionStorage.getItem('castbox_admin_session') || '';
+    }
+
+    function setToken(t) {
+      if (t) {
+        localStorage.setItem('castbox_admin_session', t);
+        sessionStorage.setItem('castbox_admin_session', t);
+      } else {
+        localStorage.removeItem('castbox_admin_session');
+        sessionStorage.removeItem('castbox_admin_session');
+      }
+    }
+
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('sbBackdrop').classList.toggle('open', open);
     }
 
     function showLoginGate(msg) {
       document.getElementById('authGate').style.display = 'flex';
       document.getElementById('adminApp').style.display = 'none';
-      document.getElementById('btnRefresh').style.display = 'none';
-      document.getElementById('btnLogout').style.display = 'none';
-      document.getElementById('updated-at').textContent = 'Требуется вход';
       if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
       const err = document.getElementById('authErr');
       if (msg) { err.textContent = msg; err.style.display = 'block'; }
@@ -1025,10 +1266,19 @@
     function showAdminApp() {
       document.getElementById('authGate').style.display = 'none';
       document.getElementById('adminApp').style.display = 'block';
-      document.getElementById('btnRefresh').style.display = 'inline-flex';
-      document.getElementById('btnLogout').style.display = 'inline-flex';
       loadStats();
-      if (!statsTimer) statsTimer = setInterval(loadStats, 12000);
+      startAutoTimer();
+    }
+
+    function startAutoTimer() {
+      if (statsTimer) clearInterval(statsTimer);
+      statsTimer = autoRefreshOn ? setInterval(() => loadStats(false), 12000) : null;
+    }
+
+    function toggleAutoRefresh() {
+      autoRefreshOn = !autoRefreshOn;
+      document.getElementById('btnAutoToggle').textContent = autoRefreshOn ? 'Авто: 12с' : 'Авто: выкл';
+      startAutoTimer();
     }
 
     async function submitAdminLogin(ev) {
@@ -1052,7 +1302,7 @@
           err.style.display = 'block';
           return;
         }
-        sessionStorage.setItem('castbox_admin_session', d.token);
+        setToken(d.token);
         showToast('Вход выполнен');
         showAdminApp();
       } catch (e) {
@@ -1065,7 +1315,7 @@
     }
 
     function logoutAdmin() {
-      sessionStorage.removeItem('castbox_admin_session');
+      setToken('');
       settingsLoaded = false;
       showLoginGate('');
     }
@@ -1077,7 +1327,7 @@
       opts.headers = Object.assign({'Content-Type': 'application/json', 'X-Admin-Token': t}, opts.headers || {});
       const res = await fetch(url, opts);
       if (res.status === 401 || res.status === 403) {
-        sessionStorage.removeItem('castbox_admin_session');
+        setToken('');
         showLoginGate('Сессия истекла, войдите снова');
         throw new Error('auth');
       }
@@ -1085,13 +1335,22 @@
     }
 
     function switchTab(name) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+      document.getElementById('topTitle').textContent = TAB_TITLES[name] || 'Castbox Admin';
+      toggleSidebar(false);
     }
 
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['accessModal', 'banModal', 'deleteModal'].forEach(closeModal);
+        toggleSidebar(false);
+      }
+    });
 
     function fmtDuration(sec) {
       if (sec === null || sec === undefined) return 'Активна';
@@ -1101,20 +1360,20 @@
     }
 
     function fmtRemaining(sec, permanent, expiresAt) {
-      if (permanent || !expiresAt) return '<b style="color:var(--red);">Навсегда</b>';
+      if (permanent || !expiresAt) return '<b style="color:#FCA5A5;">Навсегда</b>';
       if (sec <= 0) return '<span style="color:var(--muted);">Истёк</span>';
       const d = Math.floor(sec / 86400);
       const h = Math.floor((sec % 86400) / 3600);
       const m = Math.floor((sec % 3600) / 60);
       const parts = [];
-      if (d > 0) parts.push(d + ' д');
-      if (h > 0) parts.push(h + ' ч');
-      parts.push(m + ' мин');
+      if (d > 0) parts.push(d + 'д');
+      if (h > 0) parts.push(h + 'ч');
+      parts.push(m + 'м');
       const localDate = new Date(expiresAt).toLocaleString('ru-RU');
       return `<b>${parts.join(' ')}</b><br><span style="font-size:11px;color:var(--muted);">до ${esc(localDate)}</span>`;
     }
 
-    async function loadStats() {
+    async function loadStats(manual) {
       if (!getToken()) return;
       try {
         const res = await adminFetch('/api/stats', { cache: 'no-store' });
@@ -1122,7 +1381,7 @@
         const r = d.relay || {};
         const w = d.web || {};
 
-        document.getElementById('updated-at').textContent = 'Обновлено: ' + (d.timestamp || '');
+        document.getElementById('updated-at').textContent = d.timestamp || new Date().toLocaleTimeString('ru-RU');
         const peers = r.peers || [];
         const onlinePeers = peers.filter(p => p.online).length;
 
@@ -1136,84 +1395,81 @@
         document.getElementById('kpi-downloads-today').textContent = w.downloads_today ?? 0;
         document.getElementById('kpi-visitors-total').textContent = w.visitors_total ?? 0;
 
-        // Daily
         const daily = d.daily_timeline || [];
         document.getElementById('daily-tbody').innerHTML = daily.map(row => `
           <tr>
-            <td class="mono"><b>${row.date}</b></td>
+            <td class="mono"><b>${esc(row.date)}</b></td>
             <td class="mono">${row.active_peers}</td>
-            <td class="mono">+${row.new_peers}</td>
+            <td class="mono" style="color:var(--green);">+${row.new_peers}</td>
             <td class="mono">${row.remote_sessions}</td>
             <td class="mono">${row.web_visitors}</td>
             <td class="mono">${row.web_pageviews}</td>
             <td class="mono"><b>${row.downloads}</b></td>
           </tr>
-        `).join('') || '<tr><td colspan="7">Нет данных</td></tr>';
+        `).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;">Нет данных</td></tr>';
 
-        // Peers
         document.getElementById('peers-tbody').innerHTML = peers.map(p => {
           const sys = [p.os, p.hostname, p.username].filter(Boolean).join(' · ') || ('Castbox v' + (p.version || '1.5.3'));
           const hw = [p.cpu, p.memory].filter(Boolean).join(' · ') || '—';
           return `
             <tr>
-              <td><span class="id-badge">${esc(p.id)}</span></td>
-              <td>${p.online ? '<span class="badge b-on">Онлайн</span>' : '<span class="badge b-off">Офлайн</span>'}</td>
-              <td class="mono">${esc(sys)}</td>
+              <td><span class="copy-chip" onclick="copyText('${esc(p.id)}','ID')">${esc(p.id)}</span></td>
+              <td>${p.online ? '<span class="badge b-green">Онлайн</span>' : '<span class="badge b-gray">Офлайн</span>'}</td>
+              <td class="mono" style="font-size:12px;">${esc(sys)}</td>
               <td class="mono" style="font-size:11.5px;color:var(--muted);">${esc(hw)}</td>
               <td class="mono">${esc(p.ip || '—')}</td>
-              <td class="mono">${esc(p.last_seen || p.created_at || '—')}</td>
+              <td class="mono" style="font-size:12px;color:var(--muted);">${esc(p.last_seen || p.created_at || '—')}</td>
               <td class="mono">${p.logins || 1}</td>
             </tr>`;
-        }).join('') || '<tr><td colspan="7">Нет данных</td></tr>';
+        }).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;">Нет данных</td></tr>';
 
-        // Downloads KV
         const dl = w.downloads_by_platform || {};
         const pv = w.pageviews_by_page || {};
         document.getElementById('downloads-kv').innerHTML = `
-          <div class="kv"><span>Windows (.zip)</span><b>${dl.windows_zip || 0}</b></div>
-          <div class="kv"><span>Windows (.exe)</span><b>${dl.windows_exe || 0}</b></div>
-          <div class="kv"><span>Windows (.msi)</span><b>${dl.windows_msi || 0}</b></div>
-          <div class="kv"><span>Android (.apk)</span><b>${dl.android_apk || 0}</b></div>
-          <div class="kv"><span>Linux (.deb / install.sh)</span><b>${(dl.linux_deb || 0) + (dl.linux_cli || 0)}</b></div>
-          <div class="kv"><span>Просмотры: Главная / Политика / Безопасность</span><b>${pv.home || 0} / ${pv.privacy || 0} / ${pv.security || 0}</b></div>
+          <div class="kv-row"><span>Windows (.zip)</span><b>${dl.windows_zip || 0}</b></div>
+          <div class="kv-row"><span>Windows (.exe)</span><b>${dl.windows_exe || 0}</b></div>
+          <div class="kv-row"><span>Windows (.msi)</span><b>${dl.windows_msi || 0}</b></div>
+          <div class="kv-row"><span>Android (.apk)</span><b>${dl.android_apk || 0}</b></div>
+          <div class="kv-row"><span>Linux (.deb / CLI)</span><b>${(dl.linux_deb || 0) + (dl.linux_cli || 0)}</b></div>
+          <div class="kv-row"><span>Просмотры (Главная / Политика / Безоп.)</span><b>${pv.home || 0} / ${pv.privacy || 0} / ${pv.security || 0}</b></div>
         `;
 
-        // Servers KV
         const rs = r.relay_server || {};
         const ws = d.web_server || {};
         document.getElementById('servers-kv').innerHTML = `
-          <div class="kv"><span>Сервер hbbs / hbbr</span><b>${rs.ip || '82.70.51.255'} (Активен)</b></div>
-          <div class="kv"><span>Аптайм / CPU (Relay)</span><b>${rs.uptime_hours || 0} ч / ${rs.load_avg ?? 0}</b></div>
-          <div class="kv"><span>RAM (Relay)</span><b>${rs.mem_used_mb || 0} / ${rs.mem_total_mb || 0} МБ</b></div>
-          <div class="kv"><span>Диск Relay свободен</span><b>${rs.disk_free_gb || 0} / ${rs.disk_total_gb || 0} ГБ</b></div>
-          <div class="kv"><span>Веб-сервер (${ws.domain || 'castbox.yeee.kz'})</span><b>${ws.ip || '—'} (${ws.disk_free_gb || 0} ГБ своб.)</b></div>
-          <div class="kv"><span>Сокетов hbbs / реле hbbr</span><b>${r.online_connections_hbbs || 0} / ${r.active_relays_hbbr || 0}</b></div>
+          <div class="kv-row"><span>Relay hbbs / hbbr</span><b style="color:#6EE7B7;">${esc(rs.ip || '82.70.51.255')} · Активен</b></div>
+          <div class="kv-row"><span>Аптайм / Load (Relay)</span><b>${rs.uptime_hours || 0} ч / ${rs.load_avg ?? 0}</b></div>
+          <div class="kv-row"><span>RAM (Relay)</span><b>${rs.mem_used_mb || 0} / ${rs.mem_total_mb || 0} МБ</b></div>
+          <div class="kv-row"><span>Диск Relay свободен</span><b>${rs.disk_free_gb || 0} / ${rs.disk_total_gb || 0} ГБ</b></div>
+          <div class="kv-row"><span>Веб-сервер (${esc(ws.domain || 'castbox.yeee.kz')})</span><b>${esc(ws.ip || '—')} (${ws.disk_free_gb || 0} ГБ своб.)</b></div>
+          <div class="kv-row"><span>Сокетов hbbs / реле hbbr</span><b>${r.online_connections_hbbs || 0} / ${r.active_relays_hbbr || 0}</b></div>
         `;
 
         const sess = r.recent_sessions || [];
         document.getElementById('sessions-tbody').innerHTML = sess.map(s => `
           <tr>
-            <td class="mono">${esc(s.start_time)}</td>
-            <td class="mono">${esc(s.end_time || '—')}</td>
+            <td class="mono" style="font-size:12px;">${esc(s.start_time)}</td>
+            <td class="mono" style="font-size:12px;">${esc(s.end_time || '—')}</td>
             <td class="mono"><b>${fmtDuration(s.duration_sec)}</b></td>
             <td class="mono">${esc(s.ip)}</td>
-            <td class="mono">${esc((s.uuid || '').slice(0, 14))}</td>
-            <td>${s.paired ? '<span class="badge b-on">Успешно</span>' : '<span class="badge b-off">Ожидание</span>'}</td>
-          </tr>`).join('') || '<tr><td colspan="6">Сессий пока нет</td></tr>';
+            <td class="mono" style="color:var(--muted);">${esc((s.uuid || '').slice(0, 12))}</td>
+            <td>${s.paired ? '<span class="badge b-green">Успешно</span>' : '<span class="badge b-gray">Ожидание</span>'}</td>
+          </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);text-align:center;">Сессий пока нет</td></tr>';
 
         const blk = r.recent_blocked || [];
         document.getElementById('blocked-tbody').innerHTML = blk.map(b => `
           <tr>
-            <td class="mono">${esc(b.time)}</td>
+            <td class="mono" style="font-size:12px;">${esc(b.time)}</td>
             <td class="mono"><b>${esc(b.service)}</b></td>
             <td class="mono">${esc(b.ip)}</td>
-            <td style="color:var(--red);font-weight:700;">${esc(b.reason)}</td>
-          </tr>`).join('') || '<tr><td colspan="4">Нет заблокированных попыток</td></tr>';
+            <td style="color:#FCA5A5;font-weight:600;">${esc(b.reason)}</td>
+          </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);text-align:center;">Нет заблокированных попыток</td></tr>';
 
         await loadDevicesAndBans();
+        if (manual) showToast('Данные обновлены');
       } catch (e) {
         if (e.message !== 'auth' && e.message !== 'no token') {
-          document.getElementById('updated-at').textContent = 'Ошибка обновления';
+          document.getElementById('updated-at').textContent = 'Ошибка сети';
         }
       }
     }
@@ -1272,29 +1528,29 @@
       document.getElementById('kpi-hwid-phones').textContent = mobileCnt;
       document.getElementById('tabBadgeDevices').textContent = allDevicesCache.length;
       document.getElementById('tabBadgeBans').textContent = banData.active_count || 0;
-      document.getElementById('hwid-kpi').textContent = `Всего: ${allDevicesCache.length} · Бан/истёк: ${bannedCnt}`;
+      document.getElementById('hwid-kpi').textContent = `Всего: ${allDevicesCache.length} · Ограничено: ${bannedCnt}`;
 
       renderDevicesTable();
 
       const bans = banData.bans || [];
       document.getElementById('bans-kpi').textContent = `Активных: ${banData.active_count || 0} · Всего: ${bans.length}`;
-      const typeNames = { hwid: 'Мат. плата (HWID)', id: 'Castbox ID', ip: 'IP-адрес', uuid: 'UUID', all: 'ВСЕ ПК' };
+      const typeNames = { hwid: 'HWID', id: 'Castbox ID', ip: 'IP', uuid: 'UUID', all: 'ВСЕ ПК' };
       document.getElementById('bans-tbody').innerHTML = bans.map(b => `
         <tr>
-          <td class="mono" style="font-size:11.5px;"><b>${esc(b.ban_id)}</b></td>
-          <td><span class="id-badge">${typeNames[b.type] || esc(b.type)}</span></td>
+          <td class="mono" style="font-size:11.5px;color:var(--muted);">${esc(b.ban_id)}</td>
+          <td><span class="badge b-blue">${typeNames[b.type] || esc(b.type)}</span></td>
           <td class="mono" style="font-size:12px;"><b>${esc(b.value)}</b></td>
-          <td>${b.label ? '<b>' + esc(b.label) + '</b><br>' : ''}${esc(b.reason)}</td>
+          <td>${b.label ? '<b>' + esc(b.label) + '</b><br>' : ''}<span style="color:var(--text-2);">${esc(b.reason)}</span></td>
           <td>${fmtRemaining(b.remaining_sec, b.permanent, b.expires_at)}</td>
-          <td>${b.is_active ? '<span class="badge b-ban">Активен</span>' : '<span class="badge b-off">Снят / Истёк</span>'}</td>
-          <td>${b.is_active ? `<button class="btn btn-sm btn-success" onclick="unbanById('${esc(b.ban_id)}', '')">Снять бан</button>` : '—'}</td>
+          <td>${b.is_active ? '<span class="badge b-red">Активен</span>' : '<span class="badge b-gray">Снят</span>'}</td>
+          <td style="text-align:right;">${b.is_active ? `<button class="btn btn-xs btn-green" onclick="unbanById('${esc(b.ban_id)}', '')">Снять</button>` : '—'}</td>
         </tr>
-      `).join('') || '<tr><td colspan="7">Активных и прошлых банов нет</td></tr>';
+      `).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:28px;">Блокировок нет</td></tr>';
     }
 
     function setDevFilter(f, btn) {
       devFilter = f;
-      document.querySelectorAll('#devFilterChips .chip').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('#devFilterChips .pill').forEach(c => c.classList.remove('active'));
       if (btn) btn.classList.add('active');
       renderDevicesTable();
     }
@@ -1321,71 +1577,75 @@
         const banTargetVal = hasHwid ? d.hwid : d.last_id;
         const label = [d.hostname, d.motherboard].filter(Boolean).join(' · ') || d.last_id || d.key;
 
-        const kindPill = isMob
-          ? '<span class="badge b-phone">📱 Смартфон</span>'
-          : '<span class="badge b-pc">💻 ПК</span>';
-        const netPill = d.online
-          ? '<span class="badge b-on">Онлайн</span>'
-          : '<span class="badge b-off">Офлайн</span>';
+        const avatarSvg = isMob
+          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
 
-        let accessBadge = '';
+        let statusHtml = '';
         if (isMob) {
-          accessBadge = `<div style="margin-top:6px;"><span class="badge b-phone">Без бана (подкл. только к разреш. ПК)</span></div>`;
+          statusHtml = `<span class="badge b-green">Смартфон · без бана</span>`;
         } else if (d.block_kind === 'manual_ban') {
           const bi = d.ban_info || {};
-          accessBadge = `<div style="margin-top:6px;"><span class="badge b-ban">БАН ВРУЧНУЮ</span><div style="font-size:11.5px;color:var(--red);margin-top:3px;">${bi.permanent ? 'Навсегда' : fmtRemaining(bi.remaining_sec, false, bi.banned_until)}</div></div>`;
+          statusHtml = `<span class="badge b-red">Забанен</span><div style="font-size:11.5px;color:#FCA5A5;margin-top:4px;">${bi.permanent ? 'Навсегда' : fmtRemaining(bi.remaining_sec, false, bi.banned_until)}</div>`;
         } else if (d.block_kind === 'trial_expired' || d.block_kind === 'access_expired') {
-          accessBadge = `<div style="margin-top:6px;"><span class="badge b-exp">${d.block_kind === 'trial_expired' ? 'ПРОБНЫЙ ИСТЁК' : 'СРОК ИСТЁК'}</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">был до ${esc(d.access_until_local)}</div></div>`;
+          statusHtml = `<span class="badge b-amber">${d.block_kind === 'trial_expired' ? 'Триал истёк' : 'Срок истёк'}</span><div style="font-size:11px;color:var(--muted);margin-top:4px;">до ${esc(d.access_until_local)}</div>`;
         } else if (d.access_mode === 'unlimited') {
-          accessBadge = `<div style="margin-top:6px;"><span class="badge b-on">БЕЗЛИМИТ ∞</span></div>`;
+          statusHtml = `<span class="badge b-green">Безлимит ∞</span>`;
         } else {
-          const tag = d.access_mode === 'trial' ? 'ПРОБНЫЙ' : 'ДОСТУП';
-          const cls = d.access_mode === 'trial' ? 'b-blue' : 'b-on';
-          accessBadge = `<div style="margin-top:6px;"><span class="badge ${cls}">${tag} до ${esc(d.access_until_local)}</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">осталось: ${fmtRemaining(d.access_remaining_sec, false, d.access_until).split('<br>')[0]}</div></div>`;
+          const tag = d.access_mode === 'trial' ? 'Триал' : 'Активен';
+          const cls = d.access_mode === 'trial' ? 'b-blue' : 'b-green';
+          statusHtml = `<span class="badge ${cls}">${tag} до ${esc(d.access_until_local)}</span><div style="font-size:11px;color:var(--muted);margin-top:4px;">осталось: ${fmtRemaining(d.access_remaining_sec, false, d.access_until).split('<br>')[0]}</div>`;
         }
 
-        const mbBlock = `
-          <div style="font-weight:800;font-size:13.5px;margin-bottom:2px;">${esc(d.hostname || 'Устройство')}</div>
-          <div style="font-size:12px;color:var(--muted);">${esc(d.motherboard || d.os || '')}</div>
-          ${hasHwid ? `<div class="mono" style="font-size:11.5px;color:var(--blue);margin-top:3px;">${esc(d.hwid)}</div>` : ''}
-          ${d.board_serial ? `<div class="mono" style="font-size:10.5px;color:var(--dim);">SN: ${esc(d.board_serial)}</div>` : ''}
-        `;
-
         const idsHtml = (d.ids && d.ids.length)
-          ? d.ids.map(x => `<span class="id-badge">${esc(x)}</span>`).join('')
-          : '<span class="mono">—</span>';
+          ? d.ids.map(x => `<span class="copy-chip" onclick="copyText('${esc(x)}','Castbox ID')">${esc(x)}</span>`).join('')
+          : '<span class="mono" style="color:var(--dim);">—</span>';
 
-        const accessBtns = isMob
-          ? '<span style="font-size:12px;color:var(--muted);">Доступ телефона не ограничивается</span>'
-          : `<div class="action-stack">
-               <button class="btn btn-sm" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:1})">+1д</button>
-               <button class="btn btn-sm" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:7})">+7д</button>
-               <button class="btn btn-sm" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:30})">+30д</button>
-               <button class="btn btn-sm btn-soft-blue" onclick="openAccessModal('${esc(d.key)}', '${esc(label)}')">Срок</button>
-               <button class="btn btn-sm btn-success" onclick="setDeviceAccess('${esc(d.key)}','unlimited')">∞</button>
+        const extendHtml = isMob
+          ? '<span style="font-size:12px;color:var(--dim);">Не требуется</span>'
+          : `<div class="seg-group">
+               <button class="seg-btn" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:1})">+1д</button>
+               <button class="seg-btn" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:7})">+7д</button>
+               <button class="seg-btn" onclick="setDeviceAccess('${esc(d.key)}','paid',{add_days:30})">+30д</button>
+               <button class="seg-btn inf" onclick="setDeviceAccess('${esc(d.key)}','unlimited')">∞</button>
+               <button class="seg-btn" onclick="openAccessModal('${esc(d.key)}','${esc(label)}')">Срок</button>
              </div>`;
 
         let rightBtns = '';
         if (!isMob) {
           rightBtns += (d.block_kind === 'manual_ban')
-            ? `<button class="btn btn-sm btn-success" onclick="unbanById('${esc((d.ban_info||{}).ban_id)}', '${esc(banTargetVal)}')">Снять бан</button>`
-            : `<button class="btn btn-sm btn-danger" onclick="openBanModal('${banTargetType}', '${esc(banTargetVal)}', '${esc(label)}')">Бан</button>`;
+            ? `<button class="btn btn-xs btn-green" onclick="unbanById('${esc((d.ban_info||{}).ban_id)}','${esc(banTargetVal)}')">Разбан</button>`
+            : `<button class="btn btn-xs btn-red" onclick="openBanModal('${banTargetType}','${esc(banTargetVal)}','${esc(label)}')">Бан</button>`;
         }
-        rightBtns += `<button class="btn btn-sm btn-soft-danger" title="Удалить запись" onclick="openDeleteModal('${esc(d.key)}', '${esc(label)}')">Удалить</button>`;
+        rightBtns += `<button class="btn btn-xs" title="Удалить запись" onclick="openDeleteModal('${esc(d.key)}','${esc(label)}')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>`;
 
         return `
           <tr class="${d.banned ? 'row-banned' : ''}">
-            <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${kindPill}${netPill}</div>${accessBadge}</td>
-            <td>${mbBlock}</td>
+            <td>
+              <div class="dev-cell">
+                <div class="dev-avatar ${isMob ? 'mob' : 'pc'}">${avatarSvg}</div>
+                <div>
+                  <div class="dev-name-row">
+                    <span class="${d.online ? 'dot-online' : 'dot-offline'}" title="${d.online ? 'Онлайн' : 'Офлайн'}"></span>
+                    <span class="dev-name">${esc(d.hostname || 'Устройство')}</span>
+                  </div>
+                  <div class="dev-sub">${esc(d.motherboard || d.os || '')}</div>
+                  ${hasHwid ? `<span class="copy-chip" onclick="copyText('${esc(d.hwid)}','HWID')">${esc(d.hwid)}</span>` : ''}
+                </div>
+              </div>
+            </td>
             <td>
               <div>${idsHtml}</div>
-              <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">IP: ${esc(d.ip || '—')}${d.username ? ' · ' + esc(d.username) : ''}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(d.ip || '—')}${d.username ? ' · ' + esc(d.username) : ''}</div>
             </td>
-            <td>${accessBtns}</td>
-            <td><div class="action-stack">${rightBtns}</div></td>
+            <td>${statusHtml}</td>
+            <td>${extendHtml}</td>
+            <td style="text-align:right;"><div class="act-row" style="justify-content:flex-end;">${rightBtns}</div></td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="5">Нет подходящих устройств</td></tr>';
+      }).join('') || '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:32px;">Устройства не найдены</td></tr>';
     }
 
     async function setDeviceAccess(key, mode, extra) {
@@ -1510,20 +1770,23 @@
 
     function openDeleteModal(key, label) {
       activeDeleteKey = key;
-      document.getElementById('deleteModalTarget').textContent = (label ? label + ' · ' : '') + key;
+      document.getElementById('deleteModalTarget').textContent = label || key;
       document.getElementById('deleteModal').classList.add('open');
     }
 
     async function confirmDeleteDevice() {
       if (!activeDeleteKey) return;
       const res = await adminFetch('/api/admin/device/delete', { method: 'POST', body: JSON.stringify({ key: activeDeleteKey }) });
-      const d = await res.json();
-      closeModal('deleteModal');
-      if (!res.ok || d.error) { showToast(d.error || 'Ошибка удаления', 'err'); return; }
-      showToast('Запись удалена');
-      loadDevicesAndBans();
+      if (res.ok) {
+        closeModal('deleteModal');
+        showToast('Устройство удалено');
+        loadDevicesAndBans();
+      } else {
+        showToast('Ошибка удаления', 'err');
+      }
     }
 
+    // Boot
     if (getToken()) showAdminApp();
     else showLoginGate('');
   </script>

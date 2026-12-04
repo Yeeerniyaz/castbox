@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/castbox_mesh.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
@@ -2700,6 +2701,14 @@ connect(BuildContext context, String id,
       return;
     }
   } catch (_) {}
+  if (!forceRelay && !isTcpTunneling && !isRDP) {
+    try {
+      final meshAddr = await CastboxMesh.resolveDirectAddr(id);
+      if (meshAddr != null && meshAddr.isNotEmpty) {
+        id = meshAddr;
+      }
+    } catch (_) {}
+  }
   assert(!(isFileTransfer && isTcpTunneling && isRDP),
       "more than one connect type");
 

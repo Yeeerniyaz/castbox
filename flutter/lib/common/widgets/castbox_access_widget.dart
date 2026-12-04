@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/castbox_mesh.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
@@ -27,6 +28,7 @@ class CastboxAccessController extends GetxController {
   void ensureStarted() {
     if (_started) return;
     _started = true;
+    CastboxMesh.ensureStarted();
     refreshStatus(force: false);
     _tickTimer = Timer.periodic(const Duration(seconds: 15), (_) {
       nowSec.value = DateTime.now().millisecondsSinceEpoch ~/ 1000;
