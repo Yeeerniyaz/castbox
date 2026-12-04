@@ -56,7 +56,7 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VCPKG_CMAKE_VERSION: "4.3.0"
   ARMV7_VCPKG_COMMIT_ID: "6f29f12e82a8293156836ad81cc9bf5af41fe836" # 2025.01.13, got "/opt/artifacts/vcpkg/vcpkg: No such file or directory" with latest version
-  VERSION: "1.5.4"
+  VERSION: "1.5.5"
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -445,8 +445,8 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         shell: bash
         run: |
-          cp ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           cp ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          python3 -c "import zipfile; z = zipfile.ZipFile('./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9); z.write('./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi', arcname='castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi'); z.close()"
           ls -lh ./SignOutput/
 
       - name: Upload Castbox Windows Artifacts
@@ -455,7 +455,7 @@ jobs:
         with:
           name: castbox-${{ env.VERSION }}-windows-${{ matrix.job.arch }}
           path: |
-            ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+            ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip
             ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
 
       - name: Publish Windows Release
@@ -466,7 +466,7 @@ jobs:
           tag_name: ${{ env.TAG_NAME }}
           name: "Castbox v${{ env.VERSION }}"
           files: |
-            ./SignOutput/castbox-*.exe
+            ./SignOutput/castbox-*-msi.zip
             ./SignOutput/castbox-*.msi
 
 
