@@ -10,12 +10,14 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"tailscale.com/net/dnscache"
@@ -207,6 +209,124 @@ func proxyConn(a, b net.Conn) {
 	_ = b.Close()
 }
 
+type meshRuntime struct {
+	mu     sync.RWMutex
+	srv    *tsnet.Server
+	meshLn net.Listener
+	meshIP string
+}
+
+func (r *meshRuntime) get() (*tsnet.Server, string) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.srv, r.meshIP
+}
+
+func (r *meshRuntime) set(srv *tsnet.Server, ln net.Listener, meshIP string) {
+	r.mu.Lock()
+	oldLn := r.meshLn
+	oldSrv := r.srv
+	r.srv = srv
+	r.meshLn = ln
+	r.meshIP = meshIP
+	r.mu.Unlock()
+	if oldLn != nil {
+		_ = oldLn.Close()
+	}
+	if oldSrv != nil {
+		_ = oldSrv.Close()
+	}
+}
+
+func (r *meshRuntime) close() {
+	r.set(nil, nil, "")
+}
+
+func resetStateDir(dir string) error {
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	return os.MkdirAll(dir, 0o700)
+}
+
+func startAcceptLoop(meshLn net.Listener, localCastbox string) {
+	go func() {
+		for {
+			inConn, err := meshLn.Accept()
+			if err != nil {
+				log.Printf("[castbox-mesh] accept err: %v", err)
+				return
+			}
+			go func(c net.Conn) {
+				outConn, err := net.DialTimeout("tcp", localCastbox, 5*time.Second)
+				if err != nil {
+					log.Printf("[castbox-mesh] dial local castbox %s failed: %v", localCastbox, err)
+					_ = c.Close()
+					return
+				}
+				proxyConn(c, outConn)
+			}(inConn)
+		}
+	}()
+}
+
+func bootMeshNode(hn, stateDir, controlURL, authKey, localCastbox string, logf func(string, ...any)) (*tsnet.Server, net.Listener, string, error) {
+	tryUp := func() (*tsnet.Server, string, error) {
+		srv := &tsnet.Server{
+			Hostname:   hn,
+			Dir:        stateDir,
+			ControlURL: controlURL,
+			AuthKey:    authKey,
+			Logf:       logf,
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		status, err := srv.Up(ctx)
+		cancel()
+		if err != nil {
+			_ = srv.Close()
+			return nil, "", err
+		}
+		if status.BackendState != "Running" {
+			_ = srv.Close()
+			return nil, "", fmt.Errorf("unexpected backend state %q", status.BackendState)
+		}
+		var meshIP string
+		for _, ip := range status.TailscaleIPs {
+			if ip.Is4() {
+				meshIP = ip.String()
+				break
+			}
+		}
+		if meshIP == "" {
+			_ = srv.Close()
+			return nil, "", fmt.Errorf("no IPv4 mesh address assigned")
+		}
+		return srv, meshIP, nil
+	}
+
+	srv, meshIP, err := tryUp()
+	if err != nil && authKey != "" {
+		log.Printf("[castbox-mesh] Initial connect failed (%v); wiping state dir %s and re-registering...", err, stateDir)
+		if rerr := resetStateDir(stateDir); rerr != nil {
+			log.Printf("[castbox-mesh] reset state dir err: %v", rerr)
+		} else {
+			srv, meshIP, err = tryUp()
+		}
+	}
+	if err != nil {
+		return nil, nil, "", err
+	}
+
+	meshLn, err := srv.Listen("tcp", fmt.Sprintf(":%d", castboxDirectPort))
+	if err != nil {
+		_ = srv.Close()
+		return nil, nil, "", fmt.Errorf("listen :%d: %w", castboxDirectPort, err)
+	}
+	startAcceptLoop(meshLn, localCastbox)
+	log.Printf("[castbox-mesh] ONLINE! Mesh IP: %s (forwarding :%d -> %s)", meshIP, castboxDirectPort, localCastbox)
+	return srv, meshLn, meshIP, nil
+}
+
 func main() {
 	controlURL := flag.String("control-url", defaultControlURL, "Headscale control URL")
 	authKey := flag.String("auth-key", defaultAuthKey, "Headscale pre-auth key")
@@ -236,41 +356,46 @@ func main() {
 	if *verbose {
 		logf = log.Printf
 	}
-	srv := &tsnet.Server{
-		Hostname:   hn,
-		Dir:        *stateDir,
-		ControlURL: *controlURL,
-		AuthKey:    *authKey,
-		Logf:       logf,
+
+	rt := &meshRuntime{}
+	defer rt.close()
+
+	recoverCh := make(chan struct{}, 1)
+	var pollErrCount atomic.Int32
+	var recovering atomic.Bool
+	tsnetLogf := func(format string, args ...any) {
+		msg := fmt.Sprintf(format, args...)
+		if strings.Contains(msg, "PollNetMap: initial fetch failed 500") ||
+			strings.Contains(msg, "PollNetMap: initial fetch failed 401") ||
+			strings.Contains(msg, "PollNetMap: initial fetch failed 404") ||
+			strings.Contains(msg, "node not found") {
+			if pollErrCount.Add(1) >= 3 && !recovering.Load() {
+				select {
+				case recoverCh <- struct{}{}:
+				default:
+				}
+			}
+		} else if strings.Contains(msg, "netmap received") || strings.Contains(msg, "AuthLoop: state is Running") {
+			pollErrCount.Store(0)
+		}
+		logf(format, args...)
 	}
-	defer srv.Close()
 
 	log.Printf("[castbox-mesh] Starting userspace WireGuard node %q -> %s", hn, *controlURL)
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	status, err := srv.Up(ctx)
-	cancel()
+	srv, meshLn, meshIP, err := bootMeshNode(hn, *stateDir, *controlURL, *authKey, *localCastbox, tsnetLogf)
 	if err != nil {
 		log.Fatalf("[castbox-mesh] Failed to connect to mesh: %v", err)
 	}
-
-	var meshIP string
-	for _, ip := range status.TailscaleIPs {
-		if ip.Is4() {
-			meshIP = ip.String()
-			break
-		}
-	}
-	log.Printf("[castbox-mesh] ONLINE! Mesh IP: %s (forwarding :%d -> %s)", meshIP, castboxDirectPort, *localCastbox)
-
-	lc, err := srv.LocalClient()
-	if err != nil {
-		log.Fatalf("[castbox-mesh] LocalClient error: %v", err)
-	}
+	rt.set(srv, meshLn, meshIP)
 
 	// Auto-detect Castbox ID and keep it registered in castbox.yeee.kz/api/mesh/register
 	var idMu sync.RWMutex
 	currentCastboxID := strings.TrimSpace(*castboxIDFlag)
 	syncReg := func() {
+		_, curIP := rt.get()
+		if curIP == "" {
+			return
+		}
 		cid := currentCastboxID
 		if cid == "" {
 			cid = detectLocalCastboxID()
@@ -281,10 +406,10 @@ func main() {
 			}
 		}
 		if cid != "" {
-			if err := registerMeshPeer(*apiBase, cid, meshIP, hn); err != nil {
-				log.Printf("[castbox-mesh] register %s -> %s err: %v", cid, meshIP, err)
+			if err := registerMeshPeer(*apiBase, cid, curIP, hn); err != nil {
+				log.Printf("[castbox-mesh] register %s -> %s err: %v", cid, curIP, err)
 			} else {
-				log.Printf("[castbox-mesh] Registered Castbox ID %s -> %s", cid, meshIP)
+				log.Printf("[castbox-mesh] Registered Castbox ID %s -> %s", cid, curIP)
 			}
 		}
 	}
@@ -297,27 +422,70 @@ func main() {
 		}
 	}()
 
-	// 1. Incoming mesh listener on :21118 -> forward to local Castbox 127.0.0.1:21118
-	meshLn, err := srv.Listen("tcp", fmt.Sprintf(":%d", castboxDirectPort))
-	if err != nil {
-		log.Fatalf("[castbox-mesh] Listen :%d failed: %v", castboxDirectPort, err)
-	}
+	// Watchdog: if the node is deleted/expired on Headscale (NeedsLogin / non-Running
+	// or repeated PollNetMap 500/401/404), wipe tsnet state and re-register automatically with AuthKey.
 	go func() {
-		for {
-			inConn, err := meshLn.Accept()
-			if err != nil {
-				log.Printf("[castbox-mesh] accept err: %v", err)
+		ticker := time.NewTicker(20 * time.Second)
+		defer ticker.Stop()
+		nonRunning := 0
+		doRecover := func(reason string) {
+			if *authKey == "" || !recovering.CompareAndSwap(false, true) {
 				return
 			}
-			go func(c net.Conn) {
-				outConn, err := net.DialTimeout("tcp", *localCastbox, 5*time.Second)
-				if err != nil {
-					log.Printf("[castbox-mesh] dial local castbox %s failed: %v", *localCastbox, err)
-					_ = c.Close()
-					return
+			defer recovering.Store(false)
+			log.Printf("[castbox-mesh] %s; resetting state and re-registering...", reason)
+			rt.close()
+			if rerr := resetStateDir(*stateDir); rerr != nil {
+				log.Printf("[castbox-mesh] resetStateDir err: %v", rerr)
+			}
+			for {
+				pollErrCount.Store(0)
+				newSrv, newLn, newIP, berr := bootMeshNode(hn, *stateDir, *controlURL, *authKey, *localCastbox, tsnetLogf)
+				if berr == nil {
+					rt.set(newSrv, newLn, newIP)
+					nonRunning = 0
+					go syncReg()
+					break
 				}
-				proxyConn(c, outConn)
-			}(inConn)
+				log.Printf("[castbox-mesh] Re-register failed: %v (retrying in 15s)", berr)
+				time.Sleep(15 * time.Second)
+			}
+		}
+
+		for {
+			select {
+			case <-recoverCh:
+				doRecover("Control server rejected node (PollNetMap error — likely deleted in /admin)")
+			case <-ticker.C:
+				curSrv, _ := rt.get()
+				if curSrv == nil {
+					continue
+				}
+				lc, err := curSrv.LocalClient()
+				if err != nil {
+					continue
+				}
+				sctx, scancel := context.WithTimeout(context.Background(), 5*time.Second)
+				st, err := lc.StatusWithoutPeers(sctx)
+				scancel()
+				if err != nil {
+					continue
+				}
+				needRecover := false
+				if st.BackendState == "NeedsLogin" || st.BackendState == "NoState" || st.BackendState == "Stopped" {
+					needRecover = true
+				} else if st.BackendState != "Running" {
+					nonRunning++
+					if nonRunning >= 3 {
+						needRecover = true
+					}
+				} else {
+					nonRunning = 0
+				}
+				if needRecover {
+					doRecover(fmt.Sprintf("Node state is %q (likely deleted on control server)", st.BackendState))
+				}
+			}
 		}
 	}()
 
@@ -347,8 +515,13 @@ func main() {
 					return
 				}
 				go func(localConn net.Conn) {
+					curSrv, _ := rt.get()
+					if curSrv == nil {
+						_ = localConn.Close()
+						return
+					}
 					dctx, dcancel := context.WithTimeout(context.Background(), 15*time.Second)
-					remoteConn, err := srv.Dial(dctx, "tcp", fmt.Sprintf("%s:%d", peerIP, castboxDirectPort))
+					remoteConn, err := curSrv.Dial(dctx, "tcp", fmt.Sprintf("%s:%d", peerIP, castboxDirectPort))
 					dcancel()
 					if err != nil {
 						log.Printf("[castbox-mesh] dial %s:%d failed: %v", peerIP, castboxDirectPort, err)
@@ -367,10 +540,11 @@ func main() {
 		idMu.RLock()
 		cid := currentCastboxID
 		idMu.RUnlock()
+		_, curIP := rt.get()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ready":      true,
-			"mesh_ip":    meshIP,
+			"ready":      curIP != "",
+			"mesh_ip":    curIP,
 			"castbox_id": cid,
 			"hostname":   hn,
 			"control":    *controlURL,
@@ -399,7 +573,8 @@ func main() {
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		if peerIP == meshIP {
+		_, curIP := rt.get()
+		if peerIP == curIP {
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "castbox_id": cid, "peer_ip": peerIP, "local_addr": *localCastbox})
 			return
@@ -430,12 +605,22 @@ func main() {
 			http.Error(w, "invalid ip", 400)
 			return
 		}
+		curSrv, _ := rt.get()
+		if curSrv == nil {
+			http.Error(w, "mesh reconnecting", 503)
+			return
+		}
+		lc, err := curSrv.LocalClient()
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
 		st, err := lc.Status(pctx)
 		if err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		var targetIP = status.TailscaleIPs[0]
+		var targetIP netip.Addr
 		found := false
 		for _, p := range st.Peer {
 			for _, pip := range p.TailscaleIPs {
