@@ -2701,14 +2701,7 @@ connect(BuildContext context, String id,
       return;
     }
   } catch (_) {}
-  if (!forceRelay && !isTcpTunneling && !isRDP) {
-    try {
-      final meshAddr = await CastboxMesh.resolveDirectAddr(id);
-      if (meshAddr != null && meshAddr.isNotEmpty) {
-        id = meshAddr;
-      }
-    } catch (_) {}
-  }
+  // Connect strictly by CastBox ID (do not substitute local 127.0.0.1:<port> mesh tunnel addresses).
   assert(!(isFileTransfer && isTcpTunneling && isRDP),
       "more than one connect type");
 
