@@ -10,6 +10,7 @@ import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 /// Сравнение semver-версий (a < b -> -1, a == b -> 0, a > b -> 1).
@@ -996,6 +997,26 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
         label: const Text('Купить ключ'),
         onPressed: () => showCastboxBuyDialog(context, widget.hwid),
       ),
+      if (!isAndroid && !isIOS)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.qr_code_2_rounded, size: 16),
+          label: const Text('Привязать телефон'),
+          onPressed: widget.hwid.isEmpty
+              ? null
+              : () => showCastboxPairPhoneDesktopDialog(context, widget.hwid),
+        ),
+      if (isAndroid || isIOS)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.phonelink_setup_rounded, size: 16),
+          label: const Text('Привязать к ПК'),
+          onPressed: widget.hwid.isEmpty
+              ? null
+              : () async {
+                  await showCastboxPairPhoneMobileDialog(context, widget.hwid);
+                  _load();
+                  getCastboxAccessController().refreshStatus(force: true);
+                },
+        ),
     ]));
     return Container(
       width: double.infinity,
@@ -1016,6 +1037,289 @@ String _cbxDeviceName() {
   } catch (_) {
     return 'Castbox';
   }
+}
+
+Future<void> showCastboxPairPhoneDesktopDialog(
+    BuildContext context, String pcHwid) async {
+  await showDialog(
+    context: context,
+    builder: (ctx) => _CastboxPairPhoneDesktopDialog(pcHwid: pcHwid),
+  );
+}
+
+class _CastboxPairPhoneDesktopDialog extends StatefulWidget {
+  final String pcHwid;
+  const _CastboxPairPhoneDesktopDialog({required this.pcHwid});
+
+  @override
+  State<_CastboxPairPhoneDesktopDialog> createState() =>
+      _CastboxPairPhoneDesktopDialogState();
+}
+
+class _CastboxPairPhoneDesktopDialogState
+    extends State<_CastboxPairPhoneDesktopDialog> {
+  bool _loading = true;
+  String? _error;
+  String _code = '';
+  String _qrPayload = '';
+  String _pairedPhone = '';
+  int _secondsLeft = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCode();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetchCode() async {
+    _timer?.cancel();
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    final r = await CastboxLicenseApi.createPhonePairCode(widget.pcHwid);
+    if (!mounted) return;
+    if (!r.ok) {
+      setState(() {
+        _loading = false;
+        _error = (r.data['message'] ?? r.data['error'] ?? cbxErrorText(r))
+            .toString();
+      });
+      return;
+    }
+    final code = (r.data['code'] ?? '').toString();
+    final qr = (r.data['qr_payload'] ?? 'castbox://pair?code=$code').toString();
+    final ttl = (r.data['ttl_seconds'] is num)
+        ? (r.data['ttl_seconds'] as num).toInt()
+        : 300;
+    final paired = r.data['paired_phone'];
+    final pairedName = paired is Map
+        ? (paired['phone_name'] ?? paired['phone_hwid'] ?? '').toString()
+        : '';
+    setState(() {
+      _loading = false;
+      _code = code;
+      _qrPayload = qr;
+      _pairedPhone = pairedName;
+      _secondsLeft = ttl > 0 ? ttl : 300;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        _fetchCode();
+      } else {
+        setState(() => _secondsLeft -= 1);
+      }
+    });
+  }
+
+  String _fmtCode(String c) =>
+      c.length == 6 ? '${c.substring(0, 3)} ${c.substring(3)}' : c;
+
+  String _fmtTime(int s) {
+    final m = (s ~/ 60).toString().padLeft(2, '0');
+    final sec = (s % 60).toString().padLeft(2, '0');
+    return '$m:$sec';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Привязка телефона к ПК'),
+      content: SizedBox(
+        width: 340,
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _error != null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Для привязки телефона нужна активная подписка на этом ПК.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Откройте Castbox на телефоне → «Привязать к ПК» и введите код или отсканируйте QR:',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: QrImageView(
+                          data: _qrPayload,
+                          version: QrVersions.auto,
+                          size: 168,
+                          backgroundColor: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SelectableText(
+                            _fmtCode(_code),
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 3,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            tooltip: 'Скопировать код',
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: _code));
+                              showToast('Код скопирован');
+                            },
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'Действителен ещё ${_fmtTime(_secondsLeft)} (обновится автоматически)',
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.grey),
+                      ),
+                      if (_pairedPhone.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Сейчас привязан: $_pairedPhone',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Замена привязанного телефона: не чаще 1 раза в день и 5 раз в месяц.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+      ),
+      actions: [
+        if (!_loading)
+          TextButton(
+            onPressed: _fetchCode,
+            child: const Text('Новый код'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Закрыть'),
+        ),
+      ],
+    );
+  }
+}
+
+Future<void> showCastboxPairPhoneMobileDialog(
+    BuildContext context, String phoneHwid) async {
+  final ctl = TextEditingController();
+  String? error;
+  bool busy = false;
+  await showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
+      Future<void> submit() async {
+        final raw = ctl.text.trim();
+        if (raw.isEmpty) {
+          setS(() => error = 'Введите 6-значный код с ПК');
+          return;
+        }
+        setS(() {
+          busy = true;
+          error = null;
+        });
+        final r = await CastboxLicenseApi.claimPhonePairCode(
+            raw, phoneHwid, _cbxDeviceName());
+        if (!ctx.mounted) return;
+        if (r.ok) {
+          Navigator.of(ctx).pop();
+          showToast('Телефон привязан к ПК');
+          return;
+        }
+        setS(() {
+          busy = false;
+          error = (r.data['message'] ?? r.data['error'] ?? cbxErrorText(r))
+              .toString();
+        });
+      }
+
+      return AlertDialog(
+        title: const Text('Привязать телефон к ПК'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'На ПК откройте «Привязать телефон» и введите 6-значный код (или ссылку из QR). Код действует 5 минут.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctl,
+              autofocus: true,
+              keyboardType: TextInputType.text,
+              decoration: const InputDecoration(
+                labelText: 'Код с ПК',
+                hintText: '123456',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => busy ? null : submit(),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: busy ? null : submit,
+            child: busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Привязать'),
+          ),
+        ],
+      );
+    }),
+  );
+  ctl.dispose();
 }
 
 Future<void> showCastboxActivationDialog(

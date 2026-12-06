@@ -79,6 +79,17 @@ class CastboxLicenseApi {
   static Future<CbxResult> orderStatus(String code) =>
       _get('/api/orders/${Uri.encodeComponent(code)}/status');
 
+  static Future<CbxResult> createPhonePairCode(String pcHwid) =>
+      _post('/api/phone/pair-code', {'hwid': pcHwid});
+
+  static Future<CbxResult> claimPhonePairCode(
+          String code, String phoneHwid, String deviceName) =>
+      _post('/api/phone/pair-claim', {
+        'code': code,
+        'hwid': phoneHwid,
+        'device_name': deviceName,
+      });
+
   static Future<CbxResult> createOrder({
     required String plan,
     required int durationDays,
