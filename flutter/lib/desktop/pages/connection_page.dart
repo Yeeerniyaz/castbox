@@ -767,93 +767,82 @@ class _ConnectionPageState extends State<ConnectionPage>
             ],
           ),
           const SizedBox(height: 8),
-          ScrollConfiguration(
-            behavior:
-                ScrollConfiguration.of(context).copyWith(scrollbars: false),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _buildModeChip(
+                context: context,
+                icon: Icons.desktop_windows_rounded,
+                label: 'Экран',
+                primary: true,
+                onTap: () => onConnect(),
+              ),
+              _buildModeChip(
+                context: context,
+                icon: Icons.folder_copy_rounded,
+                label: 'Файлы',
+                onTap: () => onConnect(isFileTransfer: true),
+              ),
+              _buildModeChip(
+                context: context,
+                icon: Icons.videocam_rounded,
+                label: 'Камера',
+                onTap: () => onConnect(isViewCamera: true),
+              ),
+              _buildModeChip(
+                context: context,
+                icon: Icons.terminal_rounded,
+                label: 'Терминал',
+                onTap: () => onConnect(isTerminal: true),
+              ),
+              if (isDesktop)
                 _buildModeChip(
                   context: context,
-                  icon: Icons.desktop_windows_rounded,
-                  label: 'Экран',
-                  primary: true,
-                  onTap: () => onConnect(),
+                  icon: Icons.hub_rounded,
+                  label: 'Туннель',
+                  onTap: () => onConnect(isTcpTunneling: true),
                 ),
-                const SizedBox(width: 6),
-                _buildModeChip(
-                  context: context,
-                  icon: Icons.folder_copy_rounded,
-                  label: 'Файлы',
-                  onTap: () => onConnect(isFileTransfer: true),
-                ),
-                const SizedBox(width: 6),
-                _buildModeChip(
-                  context: context,
-                  icon: Icons.videocam_rounded,
-                  label: 'Камера',
-                  onTap: () => onConnect(isViewCamera: true),
-                ),
-                const SizedBox(width: 6),
-                _buildModeChip(
-                  context: context,
-                  icon: Icons.terminal_rounded,
-                  label: 'Терминал',
-                  onTap: () => onConnect(isTerminal: true),
-                ),
-                if (isDesktop) ...[
-                  const SizedBox(width: 6),
-                  _buildModeChip(
-                    context: context,
-                    icon: Icons.hub_rounded,
-                    label: 'Туннель',
-                    onTap: () => onConnect(isTcpTunneling: true),
-                  ),
-                ],
-                const SizedBox(width: 6),
-                Builder(
-                  builder: (btnCtx) {
-                    Offset tapPos = Offset.zero;
-                    return GestureDetector(
-                      onTapDown: (e) => tapPos = e.globalPosition,
-                      child: _buildModeChip(
-                        context: context,
-                        icon: Icons.verified_user_outlined,
-                        label: 'Запрос',
-                        onTap: () async {
-                          _menuOpen.value = true;
-                          await mod_menu
-                              .showMenu(
-                            context: btnCtx,
-                            position: RelativeRect.fromLTRB(
-                                tapPos.dx, tapPos.dy, tapPos.dx, tapPos.dy),
-                            items: [_requestApprovalMenu(btnCtx)]
-                                .map((e) => e.build(
-                                      btnCtx,
-                                      const MenuConfig(
-                                        commonColor:
-                                            CustomPopupMenuTheme.commonColor,
-                                        height: CustomPopupMenuTheme.height,
-                                        dividerHeight:
-                                            CustomPopupMenuTheme.dividerHeight,
-                                      ),
-                                    ))
-                                .expand((i) => i)
-                                .toList(),
-                            elevation: 8,
-                          )
-                              .then((_) {
-                            _menuOpen.value = false;
-                          });
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            ),
+              Builder(
+                builder: (btnCtx) {
+                  Offset tapPos = Offset.zero;
+                  return GestureDetector(
+                    onTapDown: (e) => tapPos = e.globalPosition,
+                    child: _buildModeChip(
+                      context: context,
+                      icon: Icons.verified_user_outlined,
+                      label: 'Запрос',
+                      onTap: () async {
+                        _menuOpen.value = true;
+                        await mod_menu
+                            .showMenu(
+                          context: btnCtx,
+                          position: RelativeRect.fromLTRB(
+                              tapPos.dx, tapPos.dy, tapPos.dx, tapPos.dy),
+                          items: [_requestApprovalMenu(btnCtx)]
+                              .map((e) => e.build(
+                                    btnCtx,
+                                    const MenuConfig(
+                                      commonColor:
+                                          CustomPopupMenuTheme.commonColor,
+                                      height: CustomPopupMenuTheme.height,
+                                      dividerHeight:
+                                          CustomPopupMenuTheme.dividerHeight,
+                                    ),
+                                  ))
+                              .expand((i) => i)
+                              .toList(),
+                          elevation: 8,
+                        )
+                            .then((_) {
+                          _menuOpen.value = false;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),

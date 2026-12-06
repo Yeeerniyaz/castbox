@@ -237,6 +237,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     gFFI.chatModel.onVoiceCallClosed("End connection");
   }
 
+  bool _freeQuotaWarned = false;
+
   void _startMobileHeartbeat() {
     if (!isMobile) return;
     Future<void> send() async {
@@ -250,6 +252,25 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         activeTargetId: widget.id,
         platform: isAndroid ? 'android' : (isIOS ? 'ios' : ''),
       );
+      if (myHwid.isNotEmpty) {
+        final st = await CastboxLicenseApi.status(myHwid);
+        final fq = st.ok && st.data['free_quota'] is Map
+            ? st.data['free_quota'] as Map
+            : null;
+        if (fq != null && mounted) {
+          final dRem = (fq['daily_remaining_sec'] as num?)?.toInt() ?? 9999;
+          final wRem = (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 9999;
+          final minRem = dRem < wRem ? dRem : wRem;
+          if (minRem < 180 && !_freeQuotaWarned) {
+            _freeQuotaWarned = true;
+            final minsLeft = (minRem / 60).ceil();
+            showToast(
+              'Внимание: осталось меньше 3 мин бесплатного лимита (~$minsLeft мин). '
+              'Привяжите телефон к ПК или активируйте подписку.',
+            );
+          }
+        }
+      }
     }
 
     unawaited(send());

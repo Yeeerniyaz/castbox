@@ -987,6 +987,17 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
         children.add(_row('Пробный до',
             _cbxDate((d['trial'] as Map)['access_until'])));
       }
+      final fq = d['free_quota'] is Map ? d['free_quota'] as Map : null;
+      if (fq != null && lic == null && status != 'paired_phone' && status != 'active' && status != 'unlimited') {
+        final dailyRemSec = (fq['daily_remaining_sec'] as num?)?.toInt() ?? 0;
+        final weeklyRemSec = (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0;
+        final dailyRemMin = (dailyRemSec / 60).ceil();
+        final weeklyRemMin = (weeklyRemSec / 60).ceil();
+        children.add(_row(
+          'Бесплатный лимит',
+          'осталось $dailyRemMin мин из 20 мин/день · $weeklyRemMin мин из 90 мин/нед',
+        ));
+      }
       if (!isAndroid && !isIOS && pairedPhone != null) {
         final pName = (pairedPhone['phone_name'] ?? pairedPhone['phone_hwid'] ?? 'Телефон').toString();
         children.add(_row('Привязанный телефон', pName));
