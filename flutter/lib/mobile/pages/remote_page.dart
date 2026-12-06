@@ -253,7 +253,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         platform: isAndroid ? 'android' : (isIOS ? 'ios' : ''),
       );
       if (myHwid.isNotEmpty) {
-        final st = await CastboxLicenseApi.status(myHwid);
+        final st = await CastboxLicenseApi.licenseStatus(myHwid);
         final fq = st.ok && st.data['free_quota'] is Map
             ? st.data['free_quota'] as Map
             : null;
