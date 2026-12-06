@@ -961,19 +961,35 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
       children.add(Text(cbxErrorText(r),
           style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))));
     } else {
-      children.add(_row('Статус', _cbxStatusRu(status)));
+      final pairedPc = (d['paired_pc_hwid'] ?? '').toString();
+      final pairedPhone = d['paired_phone'] is Map ? d['paired_phone'] as Map : null;
+      final statusLabel = status == 'paired_phone'
+          ? (pairedPc.isNotEmpty
+              ? 'Привязан к ПК (${pairedPc.length > 10 ? '${pairedPc.substring(0, 10)}…' : pairedPc})'
+              : 'Привязан к ПК')
+          : (isAndroid || isIOS)
+              ? (status == 'active' ? 'Активна' : 'Нет подписки')
+              : _cbxStatusRu(status);
+      children.add(_row('Статус', statusLabel));
       if (lic != null) {
+        final maxSessLabel = (isAndroid || isIOS)
+            ? '1 (лимит телефона)'
+            : (lic['max_sessions'] ?? '—').toString();
         children.addAll([
           _row('Тариф', (lic['plan'] ?? '').toString()),
           _row('Ключ', (lic['key_masked'] ?? lic['key_prefix'] ?? '').toString()),
           _row('Действует до', _cbxDate(lic['expires_at'])),
           _row('Устройств', (lic['max_devices'] ?? '—').toString()),
-          _row('Сессий одновременно', (lic['max_sessions'] ?? '—').toString()),
+          _row('Сессий одновременно', maxSessLabel),
           _row('Сессий сейчас', (d['sessions_active'] ?? 0).toString()),
         ]);
       } else if (status == 'trial' && d['trial'] is Map) {
         children.add(_row('Пробный до',
             _cbxDate((d['trial'] as Map)['access_until'])));
+      }
+      if (!isAndroid && !isIOS && pairedPhone != null) {
+        final pName = (pairedPhone['phone_name'] ?? pairedPhone['phone_hwid'] ?? 'Телефон').toString();
+        children.add(_row('Привязанный телефон', pName));
       }
       if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
         children.add(_row('Причина', d['reason'].toString()));
@@ -1003,7 +1019,26 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
           label: const Text('Привязать телефон'),
           onPressed: widget.hwid.isEmpty
               ? null
-              : () => showCastboxPairPhoneDesktopDialog(context, widget.hwid),
+              : () async {
+                  await showCastboxPairPhoneDesktopDialog(context, widget.hwid);
+                  _load();
+                },
+        ),
+      if (!isAndroid && !isIOS && d['paired_phone'] is Map)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.link_off_rounded, size: 16),
+          label: const Text('Отвязать телефон'),
+          onPressed: widget.hwid.isEmpty
+              ? null
+              : () async {
+                  final res = await CastboxLicenseApi.unpairPhone(widget.hwid);
+                  if (res.ok) {
+                    showToast('Телефон отвязан');
+                    _load();
+                  } else {
+                    showToast(cbxErrorText(res));
+                  }
+                },
         ),
       if (isAndroid || isIOS)
         OutlinedButton.icon(

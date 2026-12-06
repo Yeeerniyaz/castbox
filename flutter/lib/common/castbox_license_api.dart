@@ -90,6 +90,9 @@ class CastboxLicenseApi {
         'device_name': deviceName,
       });
 
+  static Future<CbxResult> unpairPhone(String pcHwid) =>
+      _post('/api/phone/unpair', {'hwid': pcHwid});
+
   static Future<CbxResult> createOrder({
     required String plan,
     required int durationDays,
