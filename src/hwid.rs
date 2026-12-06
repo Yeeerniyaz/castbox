@@ -21,6 +21,24 @@ const TARGET_CHECK_ENDPOINTS: &[&str] = &[
     "https://castbox.yeee.kz/api/device/check_target",
 ];
 
+const SESSION_CLOSE_ENDPOINTS: &[&str] = &[
+    "http://82.70.51.255:21114/api/device/session_close",
+    "https://castbox.yeee.kz/api/device/session_close",
+];
+
+fn is_loopback_target_addr(target_id: &str) -> bool {
+    let s = target_id.trim().to_ascii_lowercase();
+    if matches!(s.as_str(), "127.0.0.1" | "localhost" | "::1" | "[::1]") {
+        return true;
+    }
+    for prefix in ["127.0.0.1:", "localhost:", "[::1]:"] {
+        if let Some(port) = s.strip_prefix(prefix) {
+            return !port.is_empty() && port.chars().all(|c| c.is_ascii_digit());
+        }
+    }
+    false
+}
+
 fn is_mobile_platform() -> bool {
     cfg!(any(target_os = "android", target_os = "ios"))
 }
@@ -55,12 +73,21 @@ lazy_static::lazy_static! {
     static ref CACHED_HWINFO: HardwareInfo = collect_hardware_info();
     static ref LAST_ACCESS_STATUS: Mutex<Option<Value>> = Mutex::new(None);
     static ref ACTIVE_TARGET_ID: Mutex<Option<String>> = Mutex::new(None);
+    static ref LAST_VERIFIED_PEER: Mutex<Option<(String, std::time::Instant)>> = Mutex::new(None);
+    static ref LOOPBACK_PEER_MAP: Mutex<HashMap<String, String>> = Mutex::new(HashMap::new());
 }
 
 pub fn set_active_target_id(target_id: Option<String>) {
     let cleaned = target_id
         .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            LOOPBACK_PEER_MAP
+                .lock()
+                .ok()
+                .and_then(|m| m.get(&s).cloned())
+                .unwrap_or(s)
+        });
     if let Ok(mut guard) = ACTIVE_TARGET_ID.lock() {
         *guard = cleaned;
     }
@@ -754,9 +781,6 @@ pub fn enforce_ban_and_exit(
 
     // If the OS service is installed, close the local UI so banned users cannot connect out
     // while incoming remote connections via the background service keep working.
-    if is_desktop_service_installed() {
-        std::process::exit(1);
-    }
 }
 
 fn build_device_payload(launch: bool, target_id: Option<&str>) -> Value {
@@ -872,6 +896,21 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
         return Ok(());
     }
 
+    // If CastboxMesh just rewrote a freshly verified Castbox peer ID to 127.0.0.1:<port>,
+    // map the loopback proxy address to that real peer ID instead of double-billing a 2nd slot.
+    if is_loopback_target_addr(&clean_tid) {
+        if let Ok(mut guard) = LAST_VERIFIED_PEER.lock() {
+            if let Some((real_id, ts)) = guard.take() {
+                if ts.elapsed() < Duration::from_secs(15) {
+                    if let Ok(mut map) = LOOPBACK_PEER_MAP.lock() {
+                        map.insert(clean_tid, real_id);
+                    }
+                    return Ok(());
+                }
+            }
+        }
+    }
+
     // Always verify outgoing connections against the server Control Plane so that
     // active licence status, revocations, and concurrent session limits are enforced.
     let payload = build_device_payload(false, Some(&clean_tid));
@@ -914,6 +953,11 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
             return Err(format!("CASTBOX_BLOCKED\n{}\n---CBX---\n{}", title, msg));
         } else if !is_mobile_platform() {
             clear_ban_cache();
+        }
+        if !is_loopback_target_addr(&clean_tid) {
+            if let Ok(mut guard) = LAST_VERIFIED_PEER.lock() {
+                *guard = Some((clean_tid, std::time::Instant::now()));
+            }
         }
         return Ok(());
     }
@@ -972,4 +1016,26 @@ pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
         }
         None => {}
     }
+}
+
+pub fn notify_session_closed(target_id: Option<&str>) {
+    let resolved_tid = target_id
+        .map(|s| s.chars().filter(|c| !c.is_whitespace()).collect::<String>())
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            LOOPBACK_PEER_MAP
+                .lock()
+                .ok()
+                .and_then(|mut m| m.remove(&s))
+                .unwrap_or(s)
+        });
+    if resolved_tid.is_none() {
+        if let Ok(mut m) = LOOPBACK_PEER_MAP.lock() {
+            m.clear();
+        }
+    }
+    std::thread::spawn(move || {
+        let payload = build_device_payload(false, resolved_tid.as_deref());
+        let _ = post_json_blocking(SESSION_CLOSE_ENDPOINTS, payload);
+    });
 }

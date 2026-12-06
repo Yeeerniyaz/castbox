@@ -376,7 +376,7 @@ class CastboxAccessBanner extends StatelessWidget {
       }
 
       final isMobileDev = s['is_mobile'] == true;
-      final banned = s['banned'] == true;
+      final banned = s['banned'] == true || s['expired'] == true;
       final mode = (s['access_mode'] ?? 'trial').toString();
       final untilLocal = (s['access_until_local'] ?? '').toString();
       final blockKind = (s['block_kind'] ?? '').toString();
@@ -522,7 +522,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
           ctrl.nowSec.value;
           final s = ctrl.status;
           final isMobileDev = s['is_mobile'] == true;
-          final banned = s['banned'] == true;
+          final banned = s['banned'] == true || s['expired'] == true;
           final mode = (s['access_mode'] ?? 'trial').toString();
           final untilLocal = (s['access_until_local'] ?? '—').toString();
           final reason = (s['reason'] ?? '').toString();
@@ -646,7 +646,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                 if (id.isNotEmpty)
                   infoRow('Ваш Castbox ID', formatID(id), copyable: true),
                 if (hwid.isNotEmpty)
-                  infoRow('Код устройства (HWID)', hwid, copyable: true),
+                  infoRow('Код устройства', hwid, copyable: true),
                 const Divider(height: 18),
                 CastboxSubscriptionCard(hwid: hwid, accessMode: mode),
                 const Divider(height: 18),
@@ -735,7 +735,7 @@ class CastboxAccessHeaderPill extends StatelessWidget {
       ctrl.nowSec.value;
       final s = ctrl.status;
       final isMobileDev = s['is_mobile'] == true;
-      final banned = s['banned'] == true;
+      final banned = s['banned'] == true || s['expired'] == true;
       final mode = (s['access_mode'] ?? 'trial').toString();
       final remSec = ctrl.currentRemainingSeconds();
 

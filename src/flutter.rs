@@ -2133,8 +2133,20 @@ pub mod sessions {
                 None => {}
             }
         }
-        let s = SESSIONS.write().unwrap().remove(&remove_peer_key?);
+        let peer_key = remove_peer_key?;
+        let peer_id = peer_key.0.clone();
+        let (s, peer_still_open, all_empty) = {
+            let mut sessions = SESSIONS.write().unwrap();
+            let s = sessions.remove(&peer_key);
+            let peer_still_open = sessions.keys().any(|(pid, _)| pid == &peer_id);
+            let all_empty = sessions.is_empty();
+            (s, peer_still_open, all_empty)
+        };
         sync_active_target_id();
+        if s.is_some() && !peer_still_open {
+            let release_tid = if all_empty { None } else { Some(peer_id.as_str()) };
+            crate::hwid::notify_session_closed(release_tid);
+        }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         update_session_count_to_server();
         s
@@ -2177,6 +2189,9 @@ pub mod sessions {
             session.close();
         }
         crate::hwid::set_active_target_id(None);
+        if !sessions.is_empty() {
+            crate::hwid::notify_session_closed(None);
+        }
         sessions.len()
     }
 

@@ -216,6 +216,15 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     _timer?.cancel();
     _iosKeyboardWorkaroundTimer?.cancel();
     _mobileHeartbeatTimer?.cancel();
+    if (isMobile) {
+      final s = getCastboxAccessController().status;
+      unawaited(CastboxLicenseApi.closeMobileSession(
+        id: (s['id'] ?? '').toString(),
+        hwid: (s['hwid'] ?? '').toString(),
+        targetId: widget.id,
+        platform: isAndroid ? 'android' : (isIOS ? 'ios' : ''),
+      ));
+    }
     gFFI.dialogManager.dismissAll();
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);

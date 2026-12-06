@@ -58,6 +58,24 @@ class CastboxLicenseApi {
     } catch (_) {}
   }
 
+  /// Явно освобождает слот сессии на сервере при закрытии мобильной сессии.
+  static Future<void> closeMobileSession({
+    required String id,
+    required String hwid,
+    String targetId = '',
+    String platform = '',
+  }) async {
+    if (id.trim().isEmpty && hwid.trim().isEmpty) return;
+    try {
+      await _post('/api/device/session_close', {
+        if (id.isNotEmpty) 'id': id,
+        if (hwid.isNotEmpty) 'hwid': hwid,
+        if (platform.isNotEmpty) 'platform': platform,
+        if (targetId.trim().isNotEmpty) 'target_id': targetId.trim(),
+      });
+    } catch (_) {}
+  }
+
   static Future<CbxResult> orderStatus(String code) =>
       _get('/api/orders/${Uri.encodeComponent(code)}/status');
 

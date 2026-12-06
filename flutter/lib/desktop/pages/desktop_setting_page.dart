@@ -2636,8 +2636,12 @@ class _AboutState extends State<_About> {
                       'https://github.com/Yeeerniyaz/castbox/blob/main/LICENCE'),
                   child: const Text('License: GNU AGPL-3.0', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
+              const SelectionArea(
+                  child: Text(
+                          'CastBox — независимый продукт на базе открытого проекта RustDesk, не связан с официальной командой RustDesk. Клиент бесплатен по GNU AGPL-3.0; тарифы оплачивают доступ к серверам CastBox и поддержку.')
+                      ),
               InkWell(
-                  onTap: () => launchUrlString('https://castbox.yeee.kz/#privacy'),
+                  onTap: () => launchUrlString('https://castbox.yeee.kz/privacy'),
                   child: Text(translate('Privacy Statement'), style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
             ],

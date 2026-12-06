@@ -90,6 +90,7 @@ async fn start_hbbs_sync_async() {
         TIME_CONN,
     ));
     let mut last_sent: Option<Instant> = None;
+    let mut had_conns = false;
     let mut info_uploaded = InfoUploaded::default();
     let mut sysinfo_ver = "".to_owned();
     loop {
@@ -231,9 +232,11 @@ async fn start_hbbs_sync_async() {
                         }
                     }
                 }
-                if conns.is_empty() && last_sent.map(|x| x.elapsed() < TIME_HEARTBEAT).unwrap_or(false) {
+                let has_conns = !conns.is_empty();
+                if !has_conns && !had_conns && last_sent.map(|x| x.elapsed() < TIME_HEARTBEAT).unwrap_or(false) {
                     continue;
                 }
+                had_conns = has_conns;
                 last_sent = Some(Instant::now());
                 let hw = crate::hwid::get_hardware_info();
                 let mut v = Value::default();
