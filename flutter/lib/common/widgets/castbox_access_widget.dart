@@ -1544,63 +1544,281 @@ Future<void> showCastboxActivationDialog(
       }
 
       final lim = limit;
-      return AlertDialog(
-        title: const Text('Активация ключа'),
-        content: SizedBox(
-          width: 360,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-              controller: ctl,
-              autofocus: true,
-              enabled: !busy,
-              inputFormatters: [_CbxKeyFormatter()],
-              decoration: const InputDecoration(
-                  labelText: 'Ключ', hintText: 'CBX-XXXX-XXXX-XXXX'),
-              onChanged: (_) => setS(() {
-                limit = null;
-                error = null;
-              }),
-              onSubmitted: (_) => busy ? null : submit(rebind: false),
-            ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(error!,
-                    style: const TextStyle(color: Color(0xFFDC2626))),
-              ),
-            if (info != null) Text(info!),
-            if (lim != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  lim.canRebind
-                      ? 'Ключ привязан к другому устройству. Перенести подписку на это устройство? '
-                          'Самое старое устройство будет отвязано.'
-                          '${lim.data['rebinds_left'] != null ? '\nОсталось переносов: ${lim.data['rebinds_left']}.' : ''}'
-                      : 'Ключ привязан к другому устройству, перенос сейчас недоступен.'
-                          '${lim.nextRebindAt.isNotEmpty ? '\nСледующий перенос возможен: ${_cbxDate(lim.nextRebindAt)}.' : ''}',
-                  style: const TextStyle(fontSize: 13),
-                ),
-              ),
-            if (busy)
-              const Padding(
-                  padding: EdgeInsets.only(top: 10),
-                  child: LinearProgressIndicator(minHeight: 2)),
-          ]),
+      final theme = Theme.of(ctx);
+      final isDark = theme.brightness == Brightness.dark;
+      final accent = MyTheme.accent;
+      final surfaceBg = isDark ? const Color(0xFF141820) : Colors.white;
+      final fieldBg =
+          isDark ? const Color(0xFF1E2430) : const Color(0xFFF3F6FA);
+      final borderColor =
+          isDark ? const Color(0xFF2D3545) : const Color(0xFFD5DCE6);
+      final mutedColor =
+          isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+      return Dialog(
+        backgroundColor: surfaceBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: borderColor, width: 1),
         ),
-        actions: [
-          TextButton(
-              onPressed: busy ? null : () => Navigator.of(ctx).pop(),
-              child: Text(translate('Cancel'))),
-          if (lim != null && lim.canRebind)
-            ElevatedButton(
-                onPressed: busy ? null : () => submit(rebind: true),
-                child: const Text('Перенести сюда'))
-          else
-            ElevatedButton(
-                onPressed: busy ? null : () => submit(rebind: false),
-                child: const Text('Активировать')),
-        ],
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: accent.withOpacity(isDark ? 0.18 : 0.12),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(Icons.vpn_key_rounded, color: accent, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Активация лицензии',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Введите лицензионный ключ CastBox',
+                            style: TextStyle(fontSize: 12.5, color: mutedColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                      icon: Icon(Icons.close_rounded, size: 20, color: mutedColor),
+                      splashRadius: 18,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: ctl,
+                  autofocus: true,
+                  enabled: !busy,
+                  inputFormatters: [_CbxKeyFormatter()],
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'CBX-XXXX-XXXX-XXXX',
+                    hintStyle: TextStyle(
+                      fontFamily: 'monospace',
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 1.2,
+                      color: mutedColor.withOpacity(0.7),
+                    ),
+                    filled: true,
+                    fillColor: fieldBg,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: accent, width: 1.6),
+                    ),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (ctl.text.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Очистить',
+                            icon: Icon(Icons.clear_rounded,
+                                size: 18, color: mutedColor),
+                            onPressed: busy
+                                ? null
+                                : () => setS(() {
+                                      ctl.clear();
+                                      limit = null;
+                                      error = null;
+                                    }),
+                          ),
+                        IconButton(
+                          tooltip: 'Вставить из буфера',
+                          icon: Icon(Icons.content_paste_rounded,
+                              size: 18, color: accent),
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  final data = await Clipboard.getData(
+                                      Clipboard.kTextPlain);
+                                  final txt = (data?.text ?? '').trim();
+                                  if (txt.isEmpty || !ctx.mounted) return;
+                                  final formatted = _CbxKeyFormatter()
+                                      .formatEditUpdate(
+                                          TextEditingValue.empty,
+                                          TextEditingValue(text: txt));
+                                  setS(() {
+                                    ctl.value = formatted;
+                                    limit = null;
+                                    error = null;
+                                  });
+                                },
+                        ),
+                      ],
+                    ),
+                  ),
+                  onChanged: (_) => setS(() {
+                    limit = null;
+                    error = null;
+                  }),
+                  onSubmitted: (_) => busy ? null : submit(rebind: false),
+                ),
+                if (error != null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDC2626)
+                          .withOpacity(isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFDC2626).withOpacity(0.35),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline_rounded,
+                            size: 18, color: Color(0xFFDC2626)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            error!,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.35,
+                              color: isDark
+                                  ? const Color(0xFFFCA5A5)
+                                  : const Color(0xFFB91C1C),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (info != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(info!, style: const TextStyle(fontSize: 13)),
+                  ),
+                if (lim != null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B)
+                          .withOpacity(isDark ? 0.16 : 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFF59E0B).withOpacity(0.4),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.swap_horiz_rounded,
+                            size: 18, color: Color(0xFFF59E0B)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            lim.canRebind
+                                ? 'Ключ привязан к другому устройству. Перенести подписку на это устройство? '
+                                    'Самое старое устройство будет отвязано.'
+                                    '${lim.data['rebinds_left'] != null ? '\nОсталось переносов: ${lim.data['rebinds_left']}.' : ''}'
+                                : 'Ключ привязан к другому устройству, перенос сейчас недоступен.'
+                                    '${lim.nextRebindAt.isNotEmpty ? '\nСледующий перенос возможен: ${_cbxDate(lim.nextRebindAt)}.' : ''}',
+                            style: const TextStyle(fontSize: 12.5, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(translate('Cancel')),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: busy
+                          ? null
+                          : () => submit(
+                              rebind: lim != null && lim.canRebind),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: busy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              lim != null && lim.canRebind
+                                  ? 'Перенести сюда'
+                                  : 'Активировать',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }),
   );
