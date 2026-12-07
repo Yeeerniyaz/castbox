@@ -314,6 +314,10 @@ pub fn get_peer_option(id: String, name: String) -> String {
             .err()
             .unwrap_or_default();
     }
+    if id == "__castbox_set_mobile_id__" {
+        crate::hwid::set_mobile_device_id(&name);
+        return "ok".to_owned();
+    }
     if id == "__castbox_access_status__" {
         return crate::hwid::get_access_status_json(name == "refresh");
     }

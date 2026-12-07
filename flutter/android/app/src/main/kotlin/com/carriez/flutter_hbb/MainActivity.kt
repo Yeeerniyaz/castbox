@@ -91,6 +91,20 @@ class MainActivity : FlutterActivity() {
             channelTag
         )
         initFlutterChannel(flutterMethodChannel!!)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "castbox/device_id"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getDeviceId") {
+                val androidId = android.provider.Settings.Secure.getString(
+                    contentResolver,
+                    android.provider.Settings.Secure.ANDROID_ID
+                ) ?: ""
+                result.success(androidId)
+            } else {
+                result.notImplemented()
+            }
+        }
         thread {
             try {
                 setCodecInfo()

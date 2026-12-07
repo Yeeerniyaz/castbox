@@ -178,7 +178,32 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
     .to_string()
 }
 
+static MOBILE_HWINFO_OVERRIDE: Lazy<Mutex<Option<HardwareInfo>>> = Lazy::new(|| Mutex::new(None));
+
+pub fn set_mobile_device_id(raw_id: &str) {
+    let trimmed = raw_id.trim();
+    if trimmed.len() < 6 {
+        return;
+    }
+    let platform = std::env::consts::OS;
+    let hwid = sha256_hex_prefix("DEV", &format!("{}|{}", platform, trimmed));
+    let info = HardwareInfo {
+        hwid,
+        motherboard: format!("{} Device", platform),
+        board_serial: String::new(),
+        smbios_uuid: trimmed.to_string(),
+    };
+    if let Ok(mut guard) = MOBILE_HWINFO_OVERRIDE.lock() {
+        *guard = Some(info);
+    }
+}
+
 pub fn get_hardware_info() -> HardwareInfo {
+    if let Ok(guard) = MOBILE_HWINFO_OVERRIDE.lock() {
+        if let Some(ref info) = *guard {
+            return info.clone();
+        }
+    }
     CACHED_HWINFO.clone()
 }
 

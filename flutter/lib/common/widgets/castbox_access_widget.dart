@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/castbox_license_api.dart';
@@ -193,10 +194,32 @@ class CastboxAccessController extends GetxController {
     super.onClose();
   }
 
+  static bool _mobileDeviceIdSynced = false;
+
+  static Future<void> _ensureMobileDeviceIdSynced() async {
+    if (_mobileDeviceIdSynced) return;
+    if (!(Platform.isAndroid || Platform.isIOS)) {
+      _mobileDeviceIdSynced = true;
+      return;
+    }
+    try {
+      const ch = MethodChannel('castbox/device_id');
+      final deviceId = (await ch.invokeMethod<String>('getDeviceId') ?? '').trim();
+      if (deviceId.length >= 6) {
+        await bind.mainGetPeerOption(
+          id: '__castbox_set_mobile_id__',
+          key: deviceId,
+        );
+        _mobileDeviceIdSynced = true;
+      }
+    } catch (_) {}
+  }
+
   Future<void> refreshStatus({bool force = false}) async {
     if (loading.value && force) return;
     if (force) loading.value = true;
     try {
+      await _ensureMobileDeviceIdSynced();
       final raw = await bind.mainGetPeerOption(
         id: '__castbox_access_status__',
         key: force ? 'refresh' : '',
