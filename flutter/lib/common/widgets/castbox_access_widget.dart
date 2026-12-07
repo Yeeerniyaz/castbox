@@ -1117,9 +1117,12 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
         const SizedBox(width: 8),
         Expanded(
           child: OutlinedButton.icon(
-            icon: const Icon(Icons.shopping_cart_rounded, size: 16),
-            label: const Text('Купить'),
-            onPressed: () => showCastboxBuyDialog(context, widget.hwid),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: const Text('Тарифы'),
+            onPressed: () => launchUrlString(
+              'https://castbox.yeee.kz/#pricing',
+              mode: LaunchMode.externalApplication,
+            ),
           ),
         ),
       ]));
@@ -1137,9 +1140,12 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
                 },
         ),
         OutlinedButton.icon(
-          icon: const Icon(Icons.shopping_cart_rounded, size: 16),
-          label: const Text('Купить ключ'),
-          onPressed: () => showCastboxBuyDialog(context, widget.hwid),
+          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+          label: const Text('Тарифы'),
+          onPressed: () => launchUrlString(
+            'https://castbox.yeee.kz/#pricing',
+            mode: LaunchMode.externalApplication,
+          ),
         ),
         OutlinedButton.icon(
           icon: const Icon(Icons.qr_code_2_rounded, size: 16),
