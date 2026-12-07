@@ -1793,16 +1793,17 @@ class _CastboxBuyDialogState extends State<_CastboxBuyDialog> {
       setState(() => _error = 'Укажите контакт (Telegram/WhatsApp/телефон)');
       return;
     }
+    final isMobileBuy = isAndroid || isIOS;
     final q = _computeQuote();
     setState(() {
       _busy = true;
       _error = null;
     });
     final r = await CastboxLicenseApi.createOrder(
-      plan: (q['plan'] ?? 'custom').toString(),
-      durationDays: _asInt(q['duration_days'], 30),
-      maxDevices: _asInt(q['max_devices'], 1),
-      maxSessions: _asInt(q['max_sessions'], 1),
+      plan: isMobileBuy ? 'mobile' : (q['plan'] ?? 'custom').toString(),
+      durationDays: isMobileBuy ? 30 : _asInt(q['duration_days'], 30),
+      maxDevices: isMobileBuy ? 1 : _asInt(q['max_devices'], 1),
+      maxSessions: isMobileBuy ? 1 : _asInt(q['max_sessions'], 1),
       contact: _contact.text.trim(),
       hwid: widget.hwid,
     );
@@ -1919,9 +1920,76 @@ class _CastboxBuyDialogState extends State<_CastboxBuyDialog> {
     } else if (!_cfg!.ok) {
       body.add(Text(cbxErrorText(_cfg!)));
       body.add(TextButton(onPressed: _loadCfg, child: const Text('Повторить')));
+    } else if (isAndroid || isIOS) {
+      final allTariffs = (_cfg!.data['tariffs'] is List)
+          ? (_cfg!.data['tariffs'] as List).whereType<Map>().toList()
+          : <Map>[];
+      final mobileTariff = allTariffs.firstWhere(
+        (t) =>
+            (t['plan'] ?? '').toString().toLowerCase() == 'mobile' ||
+            t['mobile_only'] == true,
+        orElse: () => const {
+          'plan': 'mobile',
+          'label': 'Смартфон',
+          'amount': 1000,
+          'duration_days': 30,
+          'max_devices': 1,
+          'max_sessions': 1,
+        },
+      );
+      final cur = (_cfg!.data['currency'] ?? 'KZT').toString();
+      final mAmt = _asInt(mobileTariff['amount'], 1000);
+      final mDays = _asInt(mobileTariff['duration_days'], 30);
+      body.add(Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+          border: Border.all(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.28)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Тариф «Смартфон»',
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                Text('$mAmt $cur',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text('Срок: $mDays дн. · 1 смартфон · 1 сессия (только смартфон)',
+                style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 4),
+            const Text(
+              'Если у вас уже есть лицензия на ПК — привяжите телефон по QR бесплатно.',
+              style: TextStyle(fontSize: 11.5),
+            ),
+          ],
+        ),
+      ));
+      body.add(const SizedBox(height: 10));
+      body.add(TextField(
+        controller: _contact,
+        decoration: const InputDecoration(
+          labelText: 'Ваш контакт (Telegram / WhatsApp / телефон)',
+          border: OutlineInputBorder(),
+        ),
+      ));
     } else {
       final tariffs = (_cfg!.data['tariffs'] is List)
-          ? (_cfg!.data['tariffs'] as List).whereType<Map>().toList()
+          ? (_cfg!.data['tariffs'] as List)
+              .whereType<Map>()
+              .where((t) =>
+                  (t['plan'] ?? '').toString().toLowerCase() != 'mobile' &&
+                  t['mobile_only'] != true)
+              .toList()
           : <Map>[];
       final cur = (_cfg!.data['currency'] ?? 'KZT').toString();
       final cp = _customPricing();
