@@ -7,6 +7,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/castbox_license_api.dart';
 import 'package:flutter_hbb/common/castbox_mesh.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/mobile/pages/scan_page.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -1325,13 +1326,39 @@ Future<void> showCastboxPairPhoneMobileDialog(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'На ПК откройте «Привязать телефон» и введите 6-значный код (или ссылку из QR). Код действует 5 минут.',
+              'На ПК откройте «Привязать телефон» и отсканируйте QR-код камерой или введите 6-значный код вручную. Код действует 5 минут.',
               style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                label: const Text('Сканировать QR камерой'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final scanned = await Navigator.of(ctx).push<String>(
+                          MaterialPageRoute(
+                            builder: (_) => const ScanPage(
+                              returnRawResult: true,
+                              title: 'Сканировать QR с ПК',
+                            ),
+                          ),
+                        );
+                        if (scanned != null &&
+                            scanned.trim().isNotEmpty &&
+                            ctx.mounted) {
+                          ctl.text = scanned.trim();
+                          await submit();
+                        }
+                      },
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: ctl,
-              autofocus: true,
+              autofocus: false,
               keyboardType: TextInputType.text,
               decoration: const InputDecoration(
                 labelText: 'Код с ПК',

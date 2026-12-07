@@ -12,6 +12,12 @@ import '../../models/platform_model.dart';
 import '../widgets/dialog.dart';
 
 class ScanPage extends StatefulWidget {
+  final bool returnRawResult;
+  final String? title;
+
+  const ScanPage({Key? key, this.returnRawResult = false, this.title})
+      : super(key: key);
+
   @override
   State<ScanPage> createState() => _ScanPageState();
 }
@@ -20,6 +26,7 @@ class _ScanPageState extends State<ScanPage> {
   QRViewController? controller;
   final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
   StreamSubscription? scanSubscription;
+  bool _returned = false;
 
   @override
   void reassemble() {
@@ -35,7 +42,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan QR'),
+        title: Text(widget.title ?? 'Scan QR'),
         actions: [
           _buildImagePickerButton(),
           _buildFlashToggleButton(),
@@ -71,6 +78,15 @@ class _ScanPageState extends State<ScanPage> {
     });
     scanSubscription = controller.scannedDataStream.listen((scanData) {
       if (scanData.code != null) {
+        if (widget.returnRawResult) {
+          if (_returned) return;
+          _returned = true;
+          controller.pauseCamera();
+          if (mounted) {
+            Navigator.of(context).pop(scanData.code!);
+          }
+          return;
+        }
         showServerSettingFromQr(scanData.code!);
       }
     });
@@ -97,6 +113,13 @@ class _ScanPageState extends State<ScanPage> {
 
         var reader = QRCodeReader();
         var result = reader.decode(bitmap);
+        if (widget.returnRawResult) {
+          if (!_returned && mounted) {
+            _returned = true;
+            Navigator.of(context).pop(result.text);
+          }
+          return;
+        }
         if (result.text.startsWith(bind.mainUriPrefixSync())) {
           handleUriLink(uriString: result.text);
         } else {
