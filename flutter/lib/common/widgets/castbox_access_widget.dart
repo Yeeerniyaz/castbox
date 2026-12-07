@@ -1555,14 +1555,15 @@ Future<void> showCastboxActivationDialog(
       final mutedColor =
           isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-      return Dialog(
+      return AlertDialog(
         backgroundColor: surfaceBg,
+        contentPadding: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: borderColor, width: 1),
         ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: ConstrainedBox(
+        content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
