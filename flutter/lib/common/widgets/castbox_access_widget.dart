@@ -952,6 +952,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
       ]),
       const SizedBox(height: 6),
     ];
+    final bool isMobileUi = isAndroid || isIOS;
     if (widget.hwid.isEmpty) {
       children.add(const Text('Код устройства ещё не определён.',
           style: TextStyle(fontSize: 12)));
@@ -964,68 +965,182 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
     } else {
       final pairedPc = (d['paired_pc_hwid'] ?? '').toString();
       final pairedPhone = d['paired_phone'] is Map ? d['paired_phone'] as Map : null;
-      final statusLabel = status == 'paired_phone'
-          ? (pairedPc.isNotEmpty
-              ? 'Привязан к ПК (${pairedPc.length > 10 ? '${pairedPc.substring(0, 10)}…' : pairedPc})'
-              : 'Привязан к ПК')
-          : (isAndroid || isIOS)
-              ? (status == 'active' ? 'Активна' : 'Нет подписки')
-              : _cbxStatusRu(status);
-      children.add(_row('Статус', statusLabel));
-      if (lic != null) {
-        final maxSessLabel = (isAndroid || isIOS)
-            ? '1 (лимит телефона)'
-            : (lic['max_sessions'] ?? '—').toString();
-        children.addAll([
-          _row('Тариф', (lic['plan'] ?? '').toString()),
-          _row('Ключ', (lic['key_masked'] ?? lic['key_prefix'] ?? '').toString()),
-          _row('Действует до', _cbxDate(lic['expires_at'])),
-          _row('Устройств', (lic['max_devices'] ?? '—').toString()),
-          _row('Сессий одновременно', maxSessLabel),
-          _row('Сессий сейчас', (d['sessions_active'] ?? 0).toString()),
-        ]);
-      } else if (status == 'trial' && d['trial'] is Map) {
-        children.add(_row('Пробный до',
-            _cbxDate((d['trial'] as Map)['access_until'])));
-      }
-      final fq = d['free_quota'] is Map ? d['free_quota'] as Map : null;
-      if (fq != null && lic == null && status != 'paired_phone' && status != 'active' && status != 'unlimited') {
-        final dailyRemSec = (fq['daily_remaining_sec'] as num?)?.toInt() ?? 0;
-        final weeklyRemSec = (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0;
-        final dailyRemMin = (dailyRemSec / 60).ceil();
-        final weeklyRemMin = (weeklyRemSec / 60).ceil();
-        children.add(_row(
-          'Бесплатный лимит',
-          'осталось $dailyRemMin мин из 20 мин/день · $weeklyRemMin мин из 90 мин/нед',
+      final shortPc = pairedPc.length > 10 ? '${pairedPc.substring(0, 10)}…' : pairedPc;
+      final planName = (lic?['plan'] ?? '').toString();
+      final planRu = planName == 'mobile' ? 'Смартфон' : planName;
+
+      if (isMobileUi) {
+        final bool isPaired = status == 'paired_phone';
+        final bool isActive = status == 'active';
+        final Color accent = (isPaired || isActive)
+            ? const Color(0xFF16A34A)
+            : (status == 'banned'
+                ? const Color(0xFFDC2626)
+                : const Color(0xFFD97706));
+        final IconData badgeIcon = isPaired
+            ? Icons.phonelink_rounded
+            : (isActive
+                ? Icons.verified_rounded
+                : (status == 'banned'
+                    ? Icons.block_rounded
+                    : Icons.smartphone_rounded));
+        final String headline = isPaired
+            ? 'Телефон привязан к ПК'
+            : (isActive
+                ? 'Подписка активна${planRu.isNotEmpty ? ' ($planRu)' : ''}'
+                : (status == 'banned' ? 'Доступ ограничен' : 'Нет активной подписки'));
+        final String subtitle = isPaired
+            ? (shortPc.isNotEmpty
+                ? 'ПК: $shortPc · 1 сессия${lic?['expires_at'] != null ? ' · до ${_cbxDate(lic!['expires_at'])}' : ''}'
+                : 'Доступ по лицензии ПК · 1 сессия')
+            : (isActive
+                ? '1 смартфон · 1 сессия${lic?['expires_at'] != null ? ' · до ${_cbxDate(lic!['expires_at'])}' : ''}'
+                : 'Привяжите к ПК по QR бесплатно или купите тариф «Смартфон» (1 000 ₸/мес)');
+        children.add(Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: accent.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: accent.withOpacity(0.35)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(badgeIcon, color: accent, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      headline,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(subtitle, style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ));
-      }
-      if (!isAndroid && !isIOS && pairedPhone != null) {
-        final pName = (pairedPhone['phone_name'] ?? pairedPhone['phone_hwid'] ?? 'Телефон').toString();
-        children.add(_row('Привязанный телефон', pName));
-      }
-      if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
-        children.add(_row('Причина', d['reason'].toString()));
+        final fq = d['free_quota'] is Map ? d['free_quota'] as Map : null;
+        if (fq != null && !isPaired && !isActive && status != 'unlimited') {
+          final dailyRemMin = (((fq['daily_remaining_sec'] as num?)?.toInt() ?? 0) / 60).ceil();
+          final weeklyRemMin = (((fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0) / 60).ceil();
+          children.add(const SizedBox(height: 6));
+          children.add(Text(
+            'Бесплатно: $dailyRemMin мин/день · $weeklyRemMin мин/нед',
+            style: const TextStyle(fontSize: 12),
+          ));
+        }
+        if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
+          children.add(const SizedBox(height: 4));
+          children.add(_row('Причина', d['reason'].toString()));
+        }
+      } else {
+        final statusLabel = status == 'paired_phone'
+            ? (shortPc.isNotEmpty ? 'Привязан к ПК ($shortPc)' : 'Привязан к ПК')
+            : _cbxStatusRu(status);
+        children.add(_row('Статус', statusLabel));
+        if (lic != null) {
+          children.addAll([
+            _row('Тариф', planRu),
+            _row('Ключ', (lic['key_masked'] ?? lic['key_prefix'] ?? '').toString()),
+            _row('Действует до', _cbxDate(lic['expires_at'])),
+            _row('Устройств', (lic['max_devices'] ?? '—').toString()),
+            _row('Сессий одновременно', (lic['max_sessions'] ?? '—').toString()),
+            _row('Сессий сейчас', (d['sessions_active'] ?? 0).toString()),
+          ]);
+        } else if (status == 'trial' && d['trial'] is Map) {
+          children.add(_row('Пробный до',
+              _cbxDate((d['trial'] as Map)['access_until'])));
+        }
+        final fq = d['free_quota'] is Map ? d['free_quota'] as Map : null;
+        if (fq != null && lic == null && status != 'paired_phone' && status != 'active' && status != 'unlimited') {
+          final dailyRemSec = (fq['daily_remaining_sec'] as num?)?.toInt() ?? 0;
+          final weeklyRemSec = (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0;
+          final dailyRemMin = (dailyRemSec / 60).ceil();
+          final weeklyRemMin = (weeklyRemSec / 60).ceil();
+          children.add(_row(
+            'Бесплатный лимит',
+            'осталось $dailyRemMin мин из 20 мин/день · $weeklyRemMin мин из 90 мин/нед',
+          ));
+        }
+        if (pairedPhone != null) {
+          final pName = (pairedPhone['phone_name'] ?? pairedPhone['phone_hwid'] ?? 'Телефон').toString();
+          children.add(_row('Привязанный телефон', pName));
+        }
+        if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
+          children.add(_row('Причина', d['reason'].toString()));
+        }
       }
     }
-    children.add(const SizedBox(height: 8));
-    children.add(Wrap(spacing: 8, runSpacing: 6, children: [
-      ElevatedButton.icon(
-        icon: const Icon(Icons.vpn_key_rounded, size: 16),
-        label: Text(status == 'active' ? 'Продлить ключом' : 'Ввести ключ'),
-        onPressed: widget.hwid.isEmpty
-            ? null
-            : () async {
-                await showCastboxActivationDialog(context, widget.hwid);
-                _load();
-                getCastboxAccessController().refreshStatus(force: true);
-              },
-      ),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.shopping_cart_rounded, size: 16),
-        label: const Text('Купить ключ'),
-        onPressed: () => showCastboxBuyDialog(context, widget.hwid),
-      ),
-      if (!isAndroid && !isIOS)
+    children.add(const SizedBox(height: 10));
+    if (isMobileUi) {
+      children.add(SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+          label: Text(status == 'paired_phone'
+              ? 'Перепривязать к ПК (QR)'
+              : 'Привязать к ПК (QR)'),
+          onPressed: widget.hwid.isEmpty
+              ? null
+              : () async {
+                  await showCastboxPairPhoneMobileDialog(context, widget.hwid);
+                  _load();
+                  getCastboxAccessController().refreshStatus(force: true);
+                },
+        ),
+      ));
+      children.add(const SizedBox(height: 8));
+      children.add(Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.vpn_key_rounded, size: 16),
+            label: Text(status == 'active' ? 'Продлить' : 'Ввести ключ'),
+            onPressed: widget.hwid.isEmpty
+                ? null
+                : () async {
+                    await showCastboxActivationDialog(context, widget.hwid);
+                    _load();
+                    getCastboxAccessController().refreshStatus(force: true);
+                  },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.shopping_cart_rounded, size: 16),
+            label: const Text('Купить'),
+            onPressed: () => showCastboxBuyDialog(context, widget.hwid),
+          ),
+        ),
+      ]));
+    } else {
+      children.add(Wrap(spacing: 8, runSpacing: 6, children: [
+        ElevatedButton.icon(
+          icon: const Icon(Icons.vpn_key_rounded, size: 16),
+          label: Text(status == 'active' ? 'Продлить ключом' : 'Ввести ключ'),
+          onPressed: widget.hwid.isEmpty
+              ? null
+              : () async {
+                  await showCastboxActivationDialog(context, widget.hwid);
+                  _load();
+                  getCastboxAccessController().refreshStatus(force: true);
+                },
+        ),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.shopping_cart_rounded, size: 16),
+          label: const Text('Купить ключ'),
+          onPressed: () => showCastboxBuyDialog(context, widget.hwid),
+        ),
         OutlinedButton.icon(
           icon: const Icon(Icons.qr_code_2_rounded, size: 16),
           label: const Text('Привязать телефон'),
@@ -1036,35 +1151,24 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
                   _load();
                 },
         ),
-      if (!isAndroid && !isIOS && d['paired_phone'] is Map)
-        OutlinedButton.icon(
-          icon: const Icon(Icons.link_off_rounded, size: 16),
-          label: const Text('Отвязать телефон'),
-          onPressed: widget.hwid.isEmpty
-              ? null
-              : () async {
-                  final res = await CastboxLicenseApi.unpairPhone(widget.hwid);
-                  if (res.ok) {
-                    showToast('Телефон отвязан');
-                    _load();
-                  } else {
-                    showToast(cbxErrorText(res));
-                  }
-                },
-        ),
-      if (isAndroid || isIOS)
-        OutlinedButton.icon(
-          icon: const Icon(Icons.phonelink_setup_rounded, size: 16),
-          label: const Text('Привязать к ПК'),
-          onPressed: widget.hwid.isEmpty
-              ? null
-              : () async {
-                  await showCastboxPairPhoneMobileDialog(context, widget.hwid);
-                  _load();
-                  getCastboxAccessController().refreshStatus(force: true);
-                },
-        ),
-    ]));
+        if (d['paired_phone'] is Map)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.link_off_rounded, size: 16),
+            label: const Text('Отвязать телефон'),
+            onPressed: widget.hwid.isEmpty
+                ? null
+                : () async {
+                    final res = await CastboxLicenseApi.unpairPhone(widget.hwid);
+                    if (res.ok) {
+                      showToast('Телефон отвязан');
+                      _load();
+                    } else {
+                      showToast(cbxErrorText(res));
+                    }
+                  },
+          ),
+      ]));
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
