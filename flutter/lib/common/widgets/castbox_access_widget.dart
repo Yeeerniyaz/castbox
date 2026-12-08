@@ -542,7 +542,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
         ],
       ),
       content: SizedBox(
-        width: 390,
+        width: 440,
         child: Obx(() {
           ctrl.nowSec.value;
           final s = ctrl.status;
@@ -581,8 +581,13 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
           }
 
           Widget infoRow(String label, String value, {bool copyable = false}) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(ctx).dividerColor.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -592,8 +597,9 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                       children: [
                         Text(label,
                             style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 color: Theme.of(ctx).hintColor)),
+                        const SizedBox(height: 2),
                         SelectableText(
                           value.isNotEmpty ? value : '—',
                           style: const TextStyle(
@@ -604,7 +610,8 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                   ),
                   if (copyable && value.isNotEmpty)
                     IconButton(
-                      icon: const Icon(Icons.copy_rounded, size: 17),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.copy_rounded, size: 16),
                       tooltip: translate('Copy'),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: value));
@@ -616,6 +623,10 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
             );
           }
 
+          final formattedUntil = untilLocal.isNotEmpty && untilLocal != '—'
+              ? _cbxDate(untilLocal)
+              : '';
+
           return SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -623,39 +634,53 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     color: badgeColor.withOpacity(0.10),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: badgeColor.withOpacity(0.30)),
+                    border: Border.all(color: badgeColor.withOpacity(0.28)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        modeLabel,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: badgeColor,
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            banned
+                                ? Icons.block_rounded
+                                : Icons.check_circle_rounded,
+                            size: 18,
+                            color: badgeColor,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              modeLabel,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       if (!isMobileDev &&
                           !banned &&
                           mode != 'unlimited' &&
                           remSec != null) ...[
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                         Text(
-                          'Осталось: ${ctrl.formatRemainingRu(remSec)}',
+                          'Осталось: ${ctrl.formatRemainingRu(remSec)}'
+                          '${formattedUntil.isNotEmpty ? ' · до $formattedUntil' : ''}',
                           style: const TextStyle(
-                              fontSize: 14.5, fontWeight: FontWeight.w700),
+                              fontSize: 13, fontWeight: FontWeight.w600),
                         ),
-                      ],
-                      if (!isMobileDev &&
+                      ] else if (!isMobileDev &&
                           mode != 'unlimited' &&
-                          untilLocal.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text('Действует до: $untilLocal',
+                          formattedUntil.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Действует до: $formattedUntil',
                             style: TextStyle(
                                 fontSize: 12.5,
                                 color: Theme.of(ctx).hintColor)),
@@ -672,9 +697,10 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                   infoRow('Ваш Castbox ID', formatID(id), copyable: true),
                 if (hwid.isNotEmpty)
                   infoRow('Код устройства', hwid, copyable: true),
-                const Divider(height: 18),
-                CastboxSubscriptionCard(hwid: hwid, accessMode: mode),
-                const Divider(height: 18),
+                const SizedBox(height: 4),
+                CastboxSubscriptionCard(
+                    hwid: hwid, accessMode: mode, showRefresh: false),
+                const SizedBox(height: 12),
                 Text(
                   'Продление и связь с администратором:',
                   style: TextStyle(
@@ -877,10 +903,12 @@ class _CbxKeyFormatter extends TextInputFormatter {
 class CastboxSubscriptionCard extends StatefulWidget {
   final String hwid;
   final String accessMode;
+  final bool showRefresh;
   const CastboxSubscriptionCard({
     Key? key,
     required this.hwid,
     this.accessMode = '',
+    this.showRefresh = true,
   }) : super(key: key);
 
   @override
@@ -917,13 +945,15 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
 
   Widget _row(String l, String v, {bool copy = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
       child: Row(children: [
         SizedBox(
-            width: 120,
+            width: 155,
             child: Text(l,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 11.5, color: Theme.of(context).hintColor))),
+                    fontSize: 12, color: Theme.of(context).hintColor))),
         Expanded(
             child: SelectableText(v.isEmpty ? '—' : v,
                 style: const TextStyle(
@@ -968,7 +998,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
               width: 14,
               height: 14,
               child: CircularProgressIndicator(strokeWidth: 2))
-        else
+        else if (widget.showRefresh)
           InkWell(
               onTap: _load,
               child: const Icon(Icons.refresh_rounded, size: 17)),
@@ -989,8 +1019,16 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
       final pairedPc = (d['paired_pc_hwid'] ?? '').toString();
       final pairedPhone = d['paired_phone'] is Map ? d['paired_phone'] as Map : null;
       final shortPc = pairedPc.length > 10 ? '${pairedPc.substring(0, 10)}…' : pairedPc;
-      final planName = (lic?['plan'] ?? '').toString();
-      final planRu = planName == 'mobile' ? 'Смартфон' : planName;
+      final planName = (lic?['plan'] ?? '').toString().toLowerCase();
+      final planRu = planName == 'mobile'
+          ? 'Смартфон'
+          : (planName == 'custom'
+              ? 'Индивидуальный'
+              : (planName == 'personal'
+                  ? 'Personal'
+                  : (planName == 'pro'
+                      ? 'Pro'
+                      : (planName == 'business' ? 'Business' : planName))));
 
       if (isMobileUi) {
         final bool isPaired = status == 'paired_phone';
