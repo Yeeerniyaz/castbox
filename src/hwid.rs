@@ -178,7 +178,7 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
     .to_string()
 }
 
-static MOBILE_HWINFO_OVERRIDE: Lazy<Mutex<Option<HardwareInfo>>> = Lazy::new(|| Mutex::new(None));
+static MOBILE_HWINFO_OVERRIDE: Mutex<Option<HardwareInfo>> = Mutex::new(None);
 
 pub fn set_mobile_device_id(raw_id: &str) {
     let trimmed = raw_id.trim();

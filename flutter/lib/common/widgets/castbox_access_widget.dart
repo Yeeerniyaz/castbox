@@ -1356,9 +1356,21 @@ class _CastboxPairPhoneDesktopDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Привязка телефона к ПК'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: Row(
+        children: [
+          Icon(Icons.phonelink_rounded, color: MyTheme.accent),
+          const SizedBox(width: 9),
+          const Expanded(
+            child: Text(
+              'Привязка телефона к ПК',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
-        width: 340,
+        width: 380,
         child: _loading
             ? const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
@@ -1444,11 +1456,12 @@ class _CastboxPairPhoneDesktopDialogState
       ),
       actions: [
         if (!_loading)
-          TextButton(
+          TextButton.icon(
+            icon: const Icon(Icons.refresh_rounded, size: 17),
             onPressed: _fetchCode,
-            child: const Text('Новый код'),
+            label: const Text('Новый код'),
           ),
-        TextButton(
+        ElevatedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Закрыть'),
         ),
