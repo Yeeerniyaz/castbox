@@ -542,6 +542,25 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
               style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
             ),
           ),
+          Obx(() {
+            final v = ctrl.currentVersion.value.trim();
+            if (v.isEmpty) return const SizedBox.shrink();
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: Theme.of(ctx).dividerColor.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'v$v',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(ctx).hintColor,
+                ),
+              ),
+            );
+          }),
         ],
       ),
       content: SizedBox(

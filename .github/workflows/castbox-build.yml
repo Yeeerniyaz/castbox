@@ -19,5 +19,5 @@ jobs:
     secrets: inherit
     with:
       upload-artifact: true
-      upload-tag: "castbox-v1.9.3"
+      upload-tag: "castbox-v1.9.4"
       publish-update-metadata: false
