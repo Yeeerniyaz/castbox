@@ -529,14 +529,17 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+      contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
       title: Row(
         children: [
-          Icon(Icons.verified_user_rounded, color: MyTheme.accent),
-          const SizedBox(width: 9),
+          Icon(Icons.verified_user_rounded, color: MyTheme.accent, size: 22),
+          const SizedBox(width: 8),
           const Expanded(
             child: Text(
               'Доступ к услуге Castbox',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -576,50 +579,51 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
             modeLabel = 'Оплаченный доступ';
             badgeColor = const Color(0xFF059669);
           } else {
-            modeLabel = 'Пробный период (по умолчанию)';
+            modeLabel = 'Пробный период';
             badgeColor = MyTheme.accent;
           }
 
-          Widget infoRow(String label, String value, {bool copyable = false}) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Theme.of(ctx).dividerColor.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label,
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: Theme.of(ctx).hintColor)),
-                        const SizedBox(height: 2),
-                        SelectableText(
-                          value.isNotEmpty ? value : '—',
-                          style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600),
-                        ),
-                      ],
+          Widget compactCopyRow(String label, String value) {
+            return Row(
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Theme.of(ctx).hintColor,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SelectableText(
+                    value.isNotEmpty ? value : '—',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (copyable && value.isNotEmpty)
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.copy_rounded, size: 16),
-                      tooltip: translate('Copy'),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: value));
-                        showToast(translate('Copied'));
-                      },
+                ),
+                if (value.isNotEmpty) ...[
+                  const SizedBox(width: 4),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: value));
+                      showToast(translate('Copied'));
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.copy_rounded,
+                        size: 14,
+                        color: Theme.of(ctx).hintColor,
+                      ),
                     ),
+                  ),
                 ],
-              ),
+              ],
             );
           }
 
@@ -634,11 +638,12 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
                     color: badgeColor.withOpacity(0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: badgeColor.withOpacity(0.28)),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: badgeColor.withOpacity(0.26)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,93 +654,163 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                             banned
                                 ? Icons.block_rounded
                                 : Icons.check_circle_rounded,
-                            size: 18,
+                            size: 17,
                             color: badgeColor,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Text(
                               modeLabel,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                                 color: badgeColor,
                               ),
                             ),
                           ),
+                          if (!isMobileDev &&
+                              mode != 'unlimited' &&
+                              formattedUntil.isNotEmpty)
+                            Text(
+                              'до $formattedUntil',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: badgeColor.withOpacity(0.9),
+                              ),
+                            ),
                         ],
                       ),
                       if (!isMobileDev &&
                           !banned &&
                           mode != 'unlimited' &&
                           remSec != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Осталось: ${ctrl.formatRemainingRu(remSec)}'
-                          '${formattedUntil.isNotEmpty ? ' · до $formattedUntil' : ''}',
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600),
-                        ),
-                      ] else if (!isMobileDev &&
-                          mode != 'unlimited' &&
-                          formattedUntil.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text('Действует до: $formattedUntil',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                color: Theme.of(ctx).hintColor)),
+                        Text(
+                          'Осталось: ${ctrl.formatRemainingRu(remSec)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(ctx)
+                                .textTheme
+                                .bodySmall
+                                ?.color
+                                ?.withOpacity(0.85),
+                          ),
+                        ),
                       ],
                       if (banned && reason.isNotEmpty) ...[
-                        const SizedBox(height: 5),
-                        Text(reason, style: const TextStyle(fontSize: 12.5)),
+                        const SizedBox(height: 4),
+                        Text(reason, style: const TextStyle(fontSize: 12)),
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                if (id.isNotEmpty)
-                  infoRow('Ваш Castbox ID', formatID(id), copyable: true),
-                if (hwid.isNotEmpty)
-                  infoRow('Код устройства', hwid, copyable: true),
-                const SizedBox(height: 4),
+                if (id.isNotEmpty || hwid.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Theme.of(ctx).dividerColor.withOpacity(0.07),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (id.isNotEmpty)
+                          compactCopyRow('Castbox ID', formatID(id)),
+                        if (id.isNotEmpty && hwid.isNotEmpty)
+                          Divider(
+                            height: 10,
+                            thickness: 0.6,
+                            color: Theme.of(ctx).dividerColor.withOpacity(0.35),
+                          ),
+                        if (hwid.isNotEmpty)
+                          compactCopyRow('Код устройства', hwid),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 CastboxSubscriptionCard(
                     hwid: hwid, accessMode: mode, showRefresh: false),
-                const SizedBox(height: 12),
-                Text(
-                  'Продление и связь с администратором:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(ctx).hintColor,
-                  ),
-                ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                Row(
                   children: [
+                    Text(
+                      'Поддержка:',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(ctx).hintColor,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     if (tg.isNotEmpty)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.send_rounded, size: 16),
-                        label: Text('Telegram $tg'),
-                        onPressed: () {
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () {
                           final h = tg.replaceFirst('@', '').trim();
                           launchUrlString('https://t.me/$h');
                         },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.send_rounded,
+                                  size: 13, color: MyTheme.accent),
+                              const SizedBox(width: 4),
+                              Text(
+                                tg,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: MyTheme.accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    if (phone.isNotEmpty)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.phone_rounded, size: 16),
-                        label: Text(phone),
-                        onPressed: () {
-                          launchUrlString(wa);
-                        },
+                    if (phone.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () => launchUrlString(wa),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.phone_rounded,
+                                  size: 13, color: Theme.of(ctx).hintColor),
+                              const SizedBox(width: 4),
+                              Text(
+                                phone,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(ctx)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.color,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
+                    ],
                   ],
                 ),
                 if (ctrl.loading.value)
                   const Padding(
-                    padding: EdgeInsets.only(top: 12),
+                    padding: EdgeInsets.only(top: 8),
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
               ],
@@ -745,7 +820,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
       ),
       actions: [
         TextButton.icon(
-          icon: const Icon(Icons.refresh_rounded, size: 18),
+          icon: const Icon(Icons.refresh_rounded, size: 17),
           label: Text(translate('Refresh')),
           onPressed: () => ctrl.refreshStatus(force: true),
         ),
@@ -943,21 +1018,25 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
     });
   }
 
-  Widget _row(String l, String v, {bool copy = false}) {
+  Widget _row(String l, String v, {bool copy = false, Widget? trailing}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3.5),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(children: [
-        SizedBox(
-            width: 155,
-            child: Text(l,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12, color: Theme.of(context).hintColor))),
+        Text(l,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 12, color: Theme.of(context).hintColor)),
+        const SizedBox(width: 10),
         Expanded(
             child: SelectableText(v.isEmpty ? '—' : v,
+                textAlign: TextAlign.right,
                 style: const TextStyle(
                     fontSize: 12.5, fontWeight: FontWeight.w600))),
+        if (trailing != null) ...[
+          const SizedBox(width: 6),
+          trailing,
+        ],
         if (copy && v.isNotEmpty)
           InkWell(
             onTap: () {
@@ -986,26 +1065,55 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
             (trialMode == 'unlimited' || widget.accessMode == 'unlimited'))
         ? 'unlimited'
         : rawStatus;
+    final bool isMobileUi = isAndroid || isIOS;
+    final Color statusBadgeColor = (status == 'active' ||
+            status == 'unlimited' ||
+            status == 'paired_phone')
+        ? const Color(0xFF059669)
+        : (status == 'banned'
+            ? const Color(0xFFDC2626)
+            : const Color(0xFFD97706));
+    final String statusBadgeText =
+        status.isNotEmpty ? _cbxStatusRu(status) : '';
+
     final children = <Widget>[
       Row(children: [
-        const Icon(Icons.workspace_premium_rounded, size: 18),
+        const Icon(Icons.workspace_premium_rounded, size: 17),
         const SizedBox(width: 6),
         const Expanded(
             child: Text('Подписка',
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
-        if (_loading)
+        if (!isMobileUi && r != null && r.ok && statusBadgeText.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: statusBadgeColor.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              statusBadgeText,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: statusBadgeColor,
+              ),
+            ),
+          ),
+        if (_loading) ...[
+          const SizedBox(width: 8),
           const SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2))
-        else if (widget.showRefresh)
+              child: CircularProgressIndicator(strokeWidth: 2)),
+        ] else if (widget.showRefresh) ...[
+          const SizedBox(width: 6),
           InkWell(
               onTap: _load,
               child: const Icon(Icons.refresh_rounded, size: 17)),
+        ],
       ]),
       const SizedBox(height: 6),
     ];
-    final bool isMobileUi = isAndroid || isIOS;
     if (widget.hwid.isEmpty) {
       children.add(const Text('Код устройства ещё не определён.',
           style: TextStyle(fontSize: 12)));
@@ -1105,37 +1213,69 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
           children.add(_row('Причина', d['reason'].toString()));
         }
       } else {
-        final statusLabel = status == 'paired_phone'
-            ? (shortPc.isNotEmpty ? 'Привязан к ПК ($shortPc)' : 'Привязан к ПК')
-            : _cbxStatusRu(status);
-        children.add(_row('Статус', statusLabel));
         if (lic != null) {
+          final maxDev = (lic['max_devices'] ?? '—').toString();
+          final maxSess = (lic['max_sessions'] ?? '—').toString();
+          final activeSess = (d['sessions_active'] ?? 0).toString();
           children.addAll([
             _row('Тариф', planRu),
-            _row('Ключ', (lic['key_masked'] ?? lic['key_prefix'] ?? '').toString()),
+            _row('Ключ',
+                (lic['key_masked'] ?? lic['key_prefix'] ?? '').toString()),
             _row('Действует до', _cbxDate(lic['expires_at'])),
-            _row('Устройств', (lic['max_devices'] ?? '—').toString()),
-            _row('Сессий одновременно', (lic['max_sessions'] ?? '—').toString()),
-            _row('Сессий сейчас', (d['sessions_active'] ?? 0).toString()),
+            _row('Лимиты', '$maxDev ПК · $activeSess/$maxSess сессий'),
           ]);
         } else if (status == 'trial' && d['trial'] is Map) {
           children.add(_row('Пробный до',
               _cbxDate((d['trial'] as Map)['access_until'])));
         }
         final fq = d['free_quota'] is Map ? d['free_quota'] as Map : null;
-        if (fq != null && lic == null && status != 'paired_phone' && status != 'active' && status != 'unlimited') {
+        if (fq != null &&
+            lic == null &&
+            status != 'paired_phone' &&
+            status != 'active' &&
+            status != 'unlimited') {
           final dailyRemSec = (fq['daily_remaining_sec'] as num?)?.toInt() ?? 0;
-          final weeklyRemSec = (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0;
+          final weeklyRemSec =
+              (fq['weekly_remaining_sec'] as num?)?.toInt() ?? 0;
           final dailyRemMin = (dailyRemSec / 60).ceil();
           final weeklyRemMin = (weeklyRemSec / 60).ceil();
           children.add(_row(
-            'Бесплатный лимит',
-            'осталось $dailyRemMin мин из 20 мин/день · $weeklyRemMin мин из 90 мин/нед',
+            'Бесплатно',
+            '$dailyRemMin/20 мин в день · $weeklyRemMin/90 в нед',
           ));
         }
         if (pairedPhone != null) {
-          final pName = (pairedPhone['phone_name'] ?? pairedPhone['phone_hwid'] ?? 'Телефон').toString();
-          children.add(_row('Привязанный телефон', pName));
+          final pName = (pairedPhone['phone_name'] ??
+                  pairedPhone['phone_hwid'] ??
+                  'Телефон')
+              .toString();
+          children.add(_row(
+            'Телефон',
+            pName,
+            trailing: Tooltip(
+              message: 'Отвязать телефон',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: widget.hwid.isEmpty
+                    ? null
+                    : () async {
+                        final res =
+                            await CastboxLicenseApi.unpairPhone(widget.hwid);
+                        if (res.ok) {
+                          showToast('Телефон отвязан');
+                          _load();
+                        } else {
+                          showToast(cbxErrorText(res));
+                        }
+                      },
+                child: const Padding(
+                  padding: EdgeInsets.all(3),
+                  child: Icon(Icons.link_off_rounded,
+                      size: 15, color: Color(0xFFDC2626)),
+                ),
+              ),
+            ),
+          ));
         }
         if (status == 'banned' && (d['reason'] ?? '').toString().isNotEmpty) {
           children.add(_row('Причина', d['reason'].toString()));
@@ -1188,60 +1328,69 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
         ),
       ]));
     } else {
-      children.add(Wrap(spacing: 8, runSpacing: 6, children: [
-        ElevatedButton.icon(
-          icon: const Icon(Icons.vpn_key_rounded, size: 16),
-          label: Text(status == 'active' ? 'Продлить ключом' : 'Ввести ключ'),
-          onPressed: widget.hwid.isEmpty
-              ? null
-              : () async {
-                  await showCastboxActivationDialog(context, widget.hwid);
-                  _load();
-                  getCastboxAccessController().refreshStatus(force: true);
-                },
+      children.add(Row(children: [
+        Expanded(
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            icon: const Icon(Icons.vpn_key_rounded, size: 15),
+            label: Text(
+              status == 'active' ? 'Продлить' : 'Ввести ключ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onPressed: widget.hwid.isEmpty
+                ? null
+                : () async {
+                    await showCastboxActivationDialog(context, widget.hwid);
+                    _load();
+                    getCastboxAccessController().refreshStatus(force: true);
+                  },
+          ),
         ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            icon: const Icon(Icons.qr_code_2_rounded, size: 15),
+            label: const Text(
+              'Телефон',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onPressed: widget.hwid.isEmpty
+                ? null
+                : () async {
+                    await showCastboxPairPhoneDesktopDialog(
+                        context, widget.hwid);
+                    _load();
+                  },
+          ),
+        ),
+        const SizedBox(width: 8),
         OutlinedButton.icon(
-          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          ),
+          icon: const Icon(Icons.open_in_new_rounded, size: 15),
           label: const Text('Тарифы'),
           onPressed: () => launchUrlString(
             'https://castbox.yeee.kz/#pricing',
             mode: LaunchMode.externalApplication,
           ),
         ),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.qr_code_2_rounded, size: 16),
-          label: const Text('Привязать телефон'),
-          onPressed: widget.hwid.isEmpty
-              ? null
-              : () async {
-                  await showCastboxPairPhoneDesktopDialog(context, widget.hwid);
-                  _load();
-                },
-        ),
-        if (d['paired_phone'] is Map)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.link_off_rounded, size: 16),
-            label: const Text('Отвязать телефон'),
-            onPressed: widget.hwid.isEmpty
-                ? null
-                : () async {
-                    final res = await CastboxLicenseApi.unpairPhone(widget.hwid);
-                    if (res.ok) {
-                      showToast('Телефон отвязан');
-                      _load();
-                    } else {
-                      showToast(cbxErrorText(res));
-                    }
-                  },
-          ),
       ]));
     }
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Theme.of(context).dividerColor),
+        border: Border.all(
+            color: Theme.of(context).dividerColor.withOpacity(0.55)),
       ),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: children),
