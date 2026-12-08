@@ -1,4 +1,4 @@
-name: Build Castbox (Windows, Android, Linux)
+name: Build Castbox (Windows, Android, Linux, macOS)
 
 on:
   push:
