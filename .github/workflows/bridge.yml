@@ -25,6 +25,14 @@ jobs:
               flutter-version: "3.22.3",
               artifact-name: "bridge-artifact",
             }
+          # Dedicated bridge for macOS arm64 (Flutter 3.44); runs in parallel.
+          - {
+              target: x86_64-unknown-linux-gnu,
+              os: ubuntu-22.04,
+              extra-build-args: "",
+              flutter-version: "3.44.8",
+              artifact-name: "bridge-artifact-flutter-3.44",
+            }
 
     steps:
       - name: Checkout source code
