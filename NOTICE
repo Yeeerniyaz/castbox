@@ -1,5 +1,5 @@
 CastBox Remote Desktop
-Copyright (c) 2026 CastBox (https://castbox.yeee.kz)
+Copyright (c) 2026 CastBox (https://castbox.nrty.dev)
 
 This software is a derivative work based on RustDesk:
   Upstream project: https://github.com/rustdesk/rustdesk
@@ -20,7 +20,7 @@ Summary of modifications vs upstream RustDesk (2025-2026):
 
 Commercial services notice:
   The CastBox client software is free and open-source under GNU AGPL-3.0.
-  Paid plans on https://castbox.yeee.kz provide access to CastBox's hosted
+  Paid plans on https://castbox.nrty.dev provide access to CastBox's hosted
   server infrastructure (Mesh P2P, relay, connection gate) and technical support.
 
 Trademarks:

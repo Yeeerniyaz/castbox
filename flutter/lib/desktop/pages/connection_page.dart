@@ -39,7 +39,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   double get em => 13.0;
 
   void onUsePublicServerGuide() {
-    const url = "https://castbox.yeee.kz/#about";
+    const url = "https://castbox.nrty.dev/#about";
     canLaunchUrlString(url).then((can) {
       if (can) {
         launchUrlString(url);

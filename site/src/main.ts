@@ -128,7 +128,7 @@ function renderApp(manifest: DownloadsManifest, detected: DetectedOS): string {
   const sourceLabel =
     manifest.source === 'github'
       ? 'GitHub Releases (актуальный релиз)'
-      : 'Зеркало castbox.yeee.kz';
+      : 'Зеркало castbox.nrty.dev';
 
   const heroCtaLabel = detected.platform
     ? `Скачать для ${recommendedPlatform.name} — v${manifest.version}`
@@ -316,8 +316,8 @@ function renderApp(manifest: DownloadsManifest, detected: DetectedOS): string {
       <div class="container footer-inner">
         <span>© ${new Date().getFullYear()} Castbox Remote Desktop · v${escapeHtml(manifest.version)}</span>
         <div class="footer-links">
-          <a href="https://castbox.yeee.kz/privacy" target="_blank" rel="noopener noreferrer">Конфиденциальность</a>
-          <a href="https://castbox.yeee.kz/security" target="_blank" rel="noopener noreferrer">Безопасность</a>
+          <a href="https://castbox.nrty.dev/privacy" target="_blank" rel="noopener noreferrer">Конфиденциальность</a>
+          <a href="https://castbox.nrty.dev/security" target="_blank" rel="noopener noreferrer">Безопасность</a>
           <a href="${escapeHtml(manifest.releaseUrl)}" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
         </div>
       </div>

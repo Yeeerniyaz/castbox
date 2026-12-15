@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget implements PageShape {
   State<SettingsPage> createState() => _SettingsState();
 }
 
-const url = 'https://castbox.yeee.kz/';
+const url = 'https://castbox.nrty.dev/';
 
 enum KeepScreenOn {
   never,
@@ -1061,12 +1061,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           tiles: [
             SettingsTile(
                 onPressed: (context) async {
-                  await launchUrl(Uri.parse('https://castbox.yeee.kz'));
+                  await launchUrl(Uri.parse('https://castbox.nrty.dev'));
                 },
                 title: Text('${translate('Version')}: $version'),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('castbox.yeee.kz',
+                  child: Text('castbox.nrty.dev',
                       style: TextStyle(
                         decoration: TextDecoration.underline,
                       )),
@@ -1117,7 +1117,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>
-                  launchUrlString('https://castbox.yeee.kz/privacy'),
+                  launchUrlString('https://castbox.nrty.dev/privacy'),
               leading: Icon(Icons.privacy_tip),
             )
           ],
@@ -1231,11 +1231,11 @@ void showAbout(OverlayDialogManager dialogManager) {
         Text('CastBox v$version'),
         InkWell(
             onTap: () async {
-              await launchUrl(Uri.parse('https://castbox.yeee.kz'));
+              await launchUrl(Uri.parse('https://castbox.nrty.dev'));
             },
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
-              child: Text('castbox.yeee.kz',
+              child: Text('castbox.nrty.dev',
                   style: TextStyle(decoration: TextDecoration.underline)),
             )),
         InkWell(

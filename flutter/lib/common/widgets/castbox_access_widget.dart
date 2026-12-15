@@ -95,7 +95,7 @@ class CastboxAccessController extends GetxController {
     appUpdate.value = {
       'latest_version': latest,
       'min_version': minVer,
-      'download_url': url.isNotEmpty ? url : 'https://castbox.yeee.kz/#download',
+      'download_url': url.isNotEmpty ? url : 'https://castbox.nrty.dev/#download',
       'changelog': changelog,
     };
     _maybeShowForcedUpdateDialog();
@@ -104,7 +104,7 @@ class CastboxAccessController extends GetxController {
   String get latestVersion => (appUpdate['latest_version'] ?? '').toString().trim();
   String get minVersion => (appUpdate['min_version'] ?? '').toString().trim();
   String get downloadUrl =>
-      (appUpdate['download_url'] ?? 'https://castbox.yeee.kz/#download').toString().trim();
+      (appUpdate['download_url'] ?? 'https://castbox.nrty.dev/#download').toString().trim();
   String get changelog => (appUpdate['changelog'] ?? '').toString().trim();
 
   bool get isForceUpdateRequired {
@@ -1340,7 +1340,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: const Text('Тарифы'),
             onPressed: () => launchUrlString(
-              'https://castbox.yeee.kz/#pricing',
+              'https://castbox.nrty.dev/#pricing',
               mode: LaunchMode.externalApplication,
             ),
           ),
@@ -1397,7 +1397,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
           icon: const Icon(Icons.open_in_new_rounded, size: 15),
           label: const Text('Тарифы'),
           onPressed: () => launchUrlString(
-            'https://castbox.yeee.kz/#pricing',
+            'https://castbox.nrty.dev/#pricing',
             mode: LaunchMode.externalApplication,
           ),
         ),

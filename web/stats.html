@@ -796,13 +796,13 @@
           <span class="pulse-dot" id="sbMeshDot"></span>
           <div>
             <div style="font-weight:700;font-size:12px;">Mesh P2P (Headscale)</div>
-            <div style="font-size:11px;color:var(--muted);" id="sbMeshStatus">mesh.castbox.yeee.kz</div>
+            <div style="font-size:11px;color:var(--muted);" id="sbMeshStatus">mesh-castbox.nrty.dev</div>
           </div>
         </div>
         <div class="sb-server" style="margin-top:6px;">
           <span class="pulse-dot"></span>
           <div>
-            <div style="font-weight:700;font-size:12px;">Relay 82.70.51.255</div>
+            <div style="font-weight:700;font-size:12px;">Relay relay.nrty.dev</div>
             <div style="font-size:11px;color:var(--muted);">hbbs / hbbr резерв</div>
           </div>
         </div>
@@ -1160,7 +1160,7 @@
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Контроллер Headscale</div>
-              <div class="kpi-val" style="font-size:16px;font-family:var(--mono);" id="meshKpiHost">mesh.castbox.yeee.kz</div>
+              <div class="kpi-val" style="font-size:16px;font-family:var(--mono);" id="meshKpiHost">mesh-castbox.nrty.dev</div>
               <div class="kpi-sub" id="meshKpiState">Проверка...</div>
             </div>
           </div>
@@ -1563,11 +1563,11 @@
         const rs = r.relay_server || {};
         const ws = d.web_server || {};
         document.getElementById('servers-kv').innerHTML = `
-          <div class="kv-row"><span>Relay hbbs / hbbr</span><b style="color:#6EE7B7;">${esc(rs.ip || '82.70.51.255')} · Активен</b></div>
+          <div class="kv-row"><span>Relay hbbs / hbbr</span><b style="color:#6EE7B7;">${esc(rs.ip || 'relay.nrty.dev')} · Активен</b></div>
           <div class="kv-row"><span>Аптайм / Load (Relay)</span><b>${rs.uptime_hours || 0} ч / ${rs.load_avg ?? 0}</b></div>
           <div class="kv-row"><span>RAM (Relay)</span><b>${rs.mem_used_mb || 0} / ${rs.mem_total_mb || 0} МБ</b></div>
           <div class="kv-row"><span>Диск Relay свободен</span><b>${rs.disk_free_gb || 0} / ${rs.disk_total_gb || 0} ГБ</b></div>
-          <div class="kv-row"><span>Веб-сервер (${esc(ws.domain || 'castbox.yeee.kz')})</span><b>${esc(ws.ip || '—')} (${ws.disk_free_gb || 0} ГБ своб.)</b></div>
+          <div class="kv-row"><span>Веб-сервер (${esc(ws.domain || 'castbox.nrty.dev')})</span><b>${esc(ws.ip || '—')} (${ws.disk_free_gb || 0} ГБ своб.)</b></div>
           <div class="kv-row"><span>Сокетов hbbs / реле hbbr</span><b>${r.online_connections_hbbs || 0} / ${r.active_relays_hbbr || 0}</b></div>
         `;
 
@@ -2006,10 +2006,10 @@
           ? '<span class="badge ok">OK' + (s.latency_ms !== undefined && s.latency_ms !== null ? ' · ' + s.latency_ms + ' ms' : '') + '</span>'
           : '<span class="badge danger">Недоступен</span>';
         document.getElementById('health-services-kv').innerHTML =
-          '<div class="kv-row"><span>Web / Stats API (castbox.yeee.kz)</span>' + badge(sv.api) + '</div>'
-          + '<div class="kv-row"><span>Headscale Mesh (mesh.castbox.yeee.kz)</span>' + badge(sv.headscale) + '</div>'
-          + '<div class="kv-row"><span>Relay hbbs (82.70.51.255:21116)</span>' + badge(sv.relay_hbbs) + '</div>'
-          + '<div class="kv-row"><span>Relay hbbr (82.70.51.255:21117)</span>' + badge(sv.relay_hbbr) + '</div>';
+          '<div class="kv-row"><span>Web / Stats API (castbox.nrty.dev)</span>' + badge(sv.api) + '</div>'
+          + '<div class="kv-row"><span>Headscale Mesh (mesh-castbox.nrty.dev)</span>' + badge(sv.headscale) + '</div>'
+          + '<div class="kv-row"><span>Relay hbbs (relay.nrty.dev:21116)</span>' + badge(sv.relay_hbbs) + '</div>'
+          + '<div class="kv-row"><span>Relay hbbr (relay.nrty.dev:21117)</span>' + badge(sv.relay_hbbr) + '</div>';
         document.getElementById('health-vps-kv').innerHTML =
           '<div class="kv-row"><span>Аптайм VPS</span><b>' + esc(fmtUptime(vps.uptime_sec || 0)) + '</b></div>'
           + '<div class="kv-row"><span>Нагрузка CPU (1/5/15м)</span><b style="font-family:var(--mono);">' + esc((vps.loadavg || []).join(' / ')) + '</b></div>'

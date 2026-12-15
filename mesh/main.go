@@ -27,8 +27,8 @@ import (
 )
 
 const (
-	defaultControlURL = "https://mesh.castbox.yeee.kz"
-	defaultAPIBase    = "https://castbox.yeee.kz"
+	defaultControlURL = "https://mesh-castbox.nrty.dev"
+	defaultAPIBase    = "https://castbox.nrty.dev"
 	castboxDirectPort = 21118
 )
 
@@ -472,7 +472,7 @@ func main() {
 		}
 	}
 
-	// Auto-detect Castbox ID and keep it registered in castbox.yeee.kz/api/mesh/register
+	// Auto-detect Castbox ID and keep it registered in castbox.nrty.dev/api/mesh/register
 	var idMu sync.RWMutex
 	currentCastboxID := strings.TrimSpace(*castboxIDFlag)
 	var activeControl atomic.Value

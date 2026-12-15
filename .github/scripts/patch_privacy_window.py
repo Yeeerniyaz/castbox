@@ -116,7 +116,7 @@ VOID OnPaintGdiPlus(HWND hwnd, HDC hdc)
     Gdiplus::Font footFont(&fontFamily, 12.0f * s, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
     Gdiplus::SolidBrush dimBrush(Gdiplus::Color(255, 100, 116, 139));
     graphics.DrawString(
-        L"castbox.yeee.kz",
+        L"castbox.nrty.dev",
         -1, &footFont,
         Gdiplus::RectF(cardX + 20.0f, cardY + 260.0f * s, cardW - 40.0f, 22.0f * s),
         &fmt, &dimBrush);

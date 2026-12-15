@@ -5,7 +5,7 @@ Functies:
 - End-to-end versleutelde sessies met licentiesleutels zonder account
 - Platformonafhankelijke toegang tussen Android, Windows en Linux
 
-Officiële website: https://castbox.yeee.kz
+Officiële website: https://castbox.nrty.dev
 Broncode: https://github.com/Yeeerniyaz/castbox
 
 Juridische kennisgeving: CastBox is gebaseerd op RustDesk (https://github.com/rustdesk/rustdesk) en wordt gedistribueerd onder de GNU AGPL-3.0-licentie.

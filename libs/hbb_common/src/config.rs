@@ -66,7 +66,7 @@ lazy_static::lazy_static! {
     static ref LOCAL_CONFIG: RwLock<LocalConfig> = RwLock::new(LocalConfig::load());
     static ref STATUS: RwLock<Status> = RwLock::new(Status::load());
     static ref ONLINE: Mutex<HashMap<String, i64>> = Default::default();
-    pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("82.70.51.255".to_owned());
+    pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("relay.nrty.dev".to_owned());
     pub static ref EXE_RENDEZVOUS_SERVER: RwLock<String> = Default::default();
     pub static ref APP_NAME: RwLock<String> = RwLock::new("Castbox".to_owned());
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
@@ -96,8 +96,8 @@ lazy_static::lazy_static! {
     pub static ref APP_HOME_DIR: RwLock<String> = Default::default();
 }
 
-pub const LINK_DOCS_HOME: &str = "https://castbox.yeee.kz/#docs";
-pub const LINK_DOCS_X11_REQUIRED: &str = "https://castbox.yeee.kz/#x11-required";
+pub const LINK_DOCS_HOME: &str = "https://castbox.nrty.dev/#docs";
+pub const LINK_DOCS_X11_REQUIRED: &str = "https://castbox.nrty.dev/#x11-required";
 
 lazy_static::lazy_static! {
     pub static ref HELPER_URL: HashMap<&'static str, &'static str> = HashMap::from([
@@ -113,7 +113,7 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["82.70.51.255"];
+pub const RENDEZVOUS_SERVERS: &[&str] = &["relay.nrty.dev"];
 pub const RS_PUB_KEY: &str = "iloXtqT5jHrRhI64vEz3UKJB8rI6ADjWafAS5kWE0h4=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;

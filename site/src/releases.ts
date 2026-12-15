@@ -100,7 +100,7 @@ export async function loadDownloadsManifest(): Promise<DownloadsManifest> {
     updatedAt: ghRelease.published_at || base.updatedAt,
     source: 'github',
     platforms: base.platforms.map((platform) => {
-      // Keep signed Windows installers from castbox.yeee.kz/downloads/ instead of unsigned CI assets
+      // Keep signed Windows installers from castbox.nrty.dev/downloads/ instead of unsigned CI assets
       const keepMirror = platform.id === 'windows';
       return {
         ...platform,

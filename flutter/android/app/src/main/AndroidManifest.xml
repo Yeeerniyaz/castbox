@@ -46,6 +46,7 @@
             </intent-filter>
         </receiver>
 
+        <!-- Temporarily disabled AccessibilityService (InputService) to avoid Google Play Protect false positives
         <service
             android:name=".InputService"
             android:enabled="true"
@@ -60,6 +61,7 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+        -->
 
         <activity
             android:name=".MainActivity"

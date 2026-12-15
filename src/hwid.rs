@@ -12,18 +12,18 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const CHECK_ENDPOINTS: &[&str] = &[
-    "http://82.70.51.255:21114/api/device/check",
-    "https://castbox.yeee.kz/api/device/check",
+    "https://castbox.nrty.dev/api/device/check",
+    "http://relay.nrty.dev:21114/api/device/check",
 ];
 
 const TARGET_CHECK_ENDPOINTS: &[&str] = &[
-    "http://82.70.51.255:21114/api/device/check_target",
-    "https://castbox.yeee.kz/api/device/check_target",
+    "https://castbox.nrty.dev/api/device/check_target",
+    "http://relay.nrty.dev:21114/api/device/check_target",
 ];
 
 const SESSION_CLOSE_ENDPOINTS: &[&str] = &[
-    "http://82.70.51.255:21114/api/device/session_close",
-    "https://castbox.yeee.kz/api/device/session_close",
+    "https://castbox.nrty.dev/api/device/session_close",
+    "http://relay.nrty.dev:21114/api/device/session_close",
 ];
 
 fn is_loopback_target_addr(target_id: &str) -> bool {
@@ -122,7 +122,7 @@ fn enrich_and_store_access_status(val: &Value) {
     obj.entry("contact_whatsapp")
         .or_insert_with(|| json!("https://wa.me/77066066323"));
     obj.entry("contact_site")
-        .or_insert_with(|| json!("https://castbox.yeee.kz"));
+        .or_insert_with(|| json!("https://castbox.nrty.dev"));
     if let Ok(mut guard) = LAST_ACCESS_STATUS.lock() {
         *guard = Some(Value::Object(obj));
     }
@@ -158,7 +158,7 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
                 "contact_telegram": "@yeeeerniyaz",
                 "contact_phone": "+7 706 606 63 23",
                 "contact_whatsapp": "https://wa.me/77066066323",
-                "contact_site": "https://castbox.yeee.kz"
+                "contact_site": "https://castbox.nrty.dev"
             });
             return fallback.to_string();
         }
@@ -173,7 +173,7 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
         "contact_telegram": "@yeeeerniyaz",
         "contact_phone": "+7 706 606 63 23",
         "contact_whatsapp": "https://wa.me/77066066323",
-        "contact_site": "https://castbox.yeee.kz"
+        "contact_site": "https://castbox.nrty.dev"
     })
     .to_string()
 }
@@ -743,7 +743,7 @@ fn build_ban_title_and_msg(
             format!("Срок: до {}", banned_until.unwrap_or_default())
         };
         format!(
-            "Доступ Castbox к исходящим подключениям на этом ПК ограничен.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.yeee.kz\n\nКод ПК (HWID): {}",
+            "Доступ Castbox к исходящим подключениям на этом ПК ограничен.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.nrty.dev\n\nКод ПК (HWID): {}",
             reason, duration_line, hw.hwid
         )
     };

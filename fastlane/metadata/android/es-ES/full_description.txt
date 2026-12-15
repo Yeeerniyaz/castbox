@@ -5,7 +5,7 @@ Características:
 - Sesiones cifradas de extremo a extremo con claves de licencia sin cuenta
 - Acceso remoto multiplataforma entre Android, Windows y Linux
 
-Sitio oficial: https://castbox.yeee.kz
+Sitio oficial: https://castbox.nrty.dev
 Código fuente: https://github.com/Yeeerniyaz/castbox
 
 Aviso legal: CastBox está basado en RustDesk (https://github.com/rustdesk/rustdesk) y se distribuye bajo la licencia GNU AGPL-3.0.

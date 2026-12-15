@@ -42,12 +42,12 @@
       "primary": {
         "label": "Linux (.deb)",
         "fileName": "Castbox-1.5.3-Linux-x64.deb",
-        "url": "https://castbox.yeee.kz/downloads/Castbox-1.5.3-Linux-x64.deb",
+        "url": "https://castbox.nrty.dev/downloads/Castbox-1.5.3-Linux-x64.deb",
         "sizeBytes": 34810562,
         "sha256": "ac27744b20f865592584feccbeb8780dcc4ef69feb87b93471bcce045544c870"
       },
       "alternatives": [],
-      "installCommand": "curl -fsSL https://castbox.yeee.kz/downloads/Castbox.deb -o castbox.deb && sudo apt-get install -y ./castbox.deb"
+      "installCommand": "curl -fsSL https://castbox.nrty.dev/downloads/Castbox.deb -o castbox.deb && sudo apt-get install -y ./castbox.deb"
     }
   ]
 }

@@ -5,7 +5,7 @@ CastBox 是一款适用于 Windows、Linux 和 Android 的快速、安全、开�
 - 端到端加密会话，采用无账号许可证密钥机制
 - 跨平台远程访问（Android、Windows、Linux）
 
-官方网站：https://castbox.yeee.kz
+官方网站：https://castbox.nrty.dev
 源代码：https://github.com/Yeeerniyaz/castbox
 
 法律声明：CastBox 基于 RustDesk（https://github.com/rustdesk/rustdesk）开发，并依据 GNU AGPL-3.0 许可证分发。

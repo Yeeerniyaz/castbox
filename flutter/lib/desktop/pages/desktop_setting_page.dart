@@ -2610,8 +2610,8 @@ class _AboutState extends State<_About> {
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
-                  onTap: () => launchUrlString('https://castbox.yeee.kz'),
-                  child: const Text('castbox.yeee.kz', style: linkStyle)
+                  onTap: () => launchUrlString('https://castbox.nrty.dev'),
+                  child: const Text('castbox.nrty.dev', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () =>
@@ -2635,7 +2635,7 @@ class _AboutState extends State<_About> {
                           'CastBox — независимый продукт на базе открытого проекта RustDesk, не связан с официальной командой RustDesk. Клиент бесплатен по GNU AGPL-3.0; тарифы оплачивают доступ к серверам CastBox и поддержку.')
                       ),
               InkWell(
-                  onTap: () => launchUrlString('https://castbox.yeee.kz/privacy'),
+                  onTap: () => launchUrlString('https://castbox.nrty.dev/privacy'),
                   child: Text(translate('Privacy Statement'), style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
             ],

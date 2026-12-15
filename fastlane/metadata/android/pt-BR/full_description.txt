@@ -5,7 +5,7 @@ Recursos:
 - Sessões criptografadas de ponta a ponta com chaves de licença sem conta
 - Acesso remoto multiplataforma entre Android, Windows e Linux
 
-Site oficial: https://castbox.yeee.kz
+Site oficial: https://castbox.nrty.dev
 Código-fonte: https://github.com/Yeeerniyaz/castbox
 
 Aviso legal: CastBox é baseado no RustDesk (https://github.com/rustdesk/rustdesk) e distribuído sob a licença GNU AGPL-3.0.

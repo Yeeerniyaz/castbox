@@ -5,7 +5,7 @@ Fonctionnalités :
 - Sessions chiffrées de bout en bout avec clés de licence sans compte
 - Accès à distance multiplateforme entre Android, Windows et Linux
 
-Site officiel : https://castbox.yeee.kz
+Site officiel : https://castbox.nrty.dev
 Code source : https://github.com/Yeeerniyaz/castbox
 
 Mention légale : CastBox est basé sur RustDesk (https://github.com/rustdesk/rustdesk) et distribué sous licence GNU AGPL-3.0.

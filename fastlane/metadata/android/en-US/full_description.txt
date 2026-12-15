@@ -5,7 +5,7 @@ Features:
 - End-to-end encrypted sessions with accountless license keys
 - Cross-platform remote access between Android, Windows, and Linux
 
-Official website: https://castbox.yeee.kz
+Official website: https://castbox.nrty.dev
 Source code: https://github.com/Yeeerniyaz/castbox
 
 Legal notice: CastBox is based on RustDesk (https://github.com/rustdesk/rustdesk) and distributed under the GNU AGPL-3.0 license.

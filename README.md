@@ -17,9 +17,9 @@ Open-source, fast, and secure remote desktop client for **Windows**, **Linux**, 
 
 ## Features / Возможности
 
-- **Official Website & Downloads:** [https://castbox.yeee.kz](https://castbox.yeee.kz)
+- **Official Website & Downloads:** [https://castbox.nrty.dev](https://castbox.nrty.dev)
 - **Direct P2P + Mesh + LAN Connectivity:** UDP/TCP/IPv6 hole-punching, Headscale Mesh P2P, WebRTC, and direct LAN access with automatic relay fallback.
-- **Privacy First:** End-to-end encrypted connections, no cloud accounts, local device list with custom names and categories. See [Privacy Policy](https://castbox.yeee.kz/privacy).
+- **Privacy First:** End-to-end encrypted connections, no cloud accounts, local device list with custom names and categories. See [Privacy Policy](https://castbox.nrty.dev/privacy).
 - **Cross-Platform:** Windows 10/11 (x64 MSI), Android (ARM64 APK), and Linux (Ubuntu/Debian `.deb` with `castbox.service`).
 
 ## Code Signing Policy

@@ -27,15 +27,15 @@ g_arpsystemcomponent = {
     },
     "Contact": {
         "msi": "ARPCONTACT",
-        "v": "https://castbox.yeee.kz",
+        "v": "https://castbox.nrty.dev",
     },
     "HelpLink": {
         "msi": "ARPHELPLINK",
-        "v": "https://castbox.yeee.kz/#contacts",
+        "v": "https://castbox.nrty.dev/#contacts",
     },
     "ReadMe": {
         "msi": "ARPREADME",
-        "v": "https://castbox.yeee.kz",
+        "v": "https://castbox.nrty.dev",
     },
 }
 
