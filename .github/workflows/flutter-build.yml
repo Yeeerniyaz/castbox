@@ -1174,7 +1174,18 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            # Homebrew dropped Intel x86_64 bottles (Sep 2026); building llvm from source takes 5+ hours and fails.
+            # Use Xcode's built-in libclang instead and only install create-dmg (all.bottle).
+            brew install create-dmg
+            XCODE_LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+            if [ -f "$XCODE_LIBCLANG/libclang.dylib" ]; then
+              echo "LIBCLANG_PATH=$XCODE_LIBCLANG" >> "$GITHUB_ENV"
+              echo "Using Xcode libclang at $XCODE_LIBCLANG"
+            fi
+          else
+            brew install llvm create-dmg
+          fi
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
           else
