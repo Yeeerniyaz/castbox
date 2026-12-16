@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auto_size_text_field/auto_size_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/castbox_ota.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/common/widgets/castbox_access_widget.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
@@ -85,8 +86,18 @@ class _ConnectionPageState extends State<ConnectionPage> {
       slivers: [
         SliverList(
             delegate: SliverChildListDelegate([
-          if (!bind.isCustomClient() && !isIOS)
-            Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
+          if (!isIOS)
+            Obx(() {
+              final ota = CastboxOta.instance.availableUpdate.value;
+              final dismissed = CastboxOta.instance.dismissed.value;
+              if (ota != null && !dismissed) {
+                return _buildCastboxOtaBanner(ota);
+              }
+              if (!bind.isCustomClient()) {
+                return _buildUpdateUI(stateGlobal.updateUrl.value);
+              }
+              return const SizedBox(height: 0);
+            }),
           _buildRemoteIDTextField(),
         ])),
         SliverFillRemaining(
@@ -116,6 +127,83 @@ class _ConnectionPageState extends State<ConnectionPage> {
       _idEditingController.selection =
           TextSelection(baseOffset: 0, extentOffset: textLength);
     }
+  }
+
+  Widget _buildCastboxOtaBanner(OtaReleaseInfo info) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF4F46E5)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => CastboxOta.instance.startUpdate(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.system_update_rounded,
+                    color: Colors.white, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Доступна версия ${info.version}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      if (info.changelog.isNotEmpty)
+                        Text(
+                          info.changelog,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Обновить',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  onPressed: () => CastboxOta.instance.dismissBanner(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// UI for software update.

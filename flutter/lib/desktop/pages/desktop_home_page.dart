@@ -6,6 +6,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/castbox_ota.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/castbox_access_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
@@ -823,6 +824,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget buildHelpCards(String updateUrl) {
+    final castboxOta = CastboxOta.instance.availableUpdate.value;
+    final castboxOtaDismissed = CastboxOta.instance.dismissed.value;
+    if (castboxOta != null && !castboxOtaDismissed && !isCardClosed) {
+      final subtitle = castboxOta.changelog.isNotEmpty
+          ? 'Доступна новая версия Castbox ${castboxOta.version}: ${castboxOta.changelog}'
+          : 'Доступна новая версия Castbox ${castboxOta.version}.';
+      return buildInstallCard(
+        'Обновление',
+        subtitle,
+        'Обновить',
+        () => CastboxOta.instance.startUpdate(context),
+        closeButton: true,
+        help: 'Сайт',
+        link: castboxOta.fallbackUrl,
+      );
+    }
     if (isWindows &&
         !bind.isDisableInstallation() &&
         bind.mainIsInstalled() &&

@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/castbox_mesh.dart';
+import 'package:flutter_hbb/common/castbox_ota.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
@@ -4162,6 +4163,9 @@ void earlyAssert() {
 
 void checkUpdate() {
   if (!isWeb) {
+    Timer(const Duration(seconds: 3), () async {
+      await CastboxOta.instance.checkForUpdate();
+    });
     if (!bind.isCustomClient()) {
       platformFFI.registerEventHandler(
           kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,
