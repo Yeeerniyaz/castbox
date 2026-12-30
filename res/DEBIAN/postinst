@@ -7,6 +7,7 @@ if [ "$1" = configure ]; then
 	INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')
 	ln -f -s /usr/share/rustdesk/rustdesk /usr/bin/rustdesk
 	ln -f -s /usr/share/rustdesk/rustdesk /usr/bin/castbox
+	ln -f -s /usr/share/rustdesk/rustdesk /usr/bin/dekmir
 
 	gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 	update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
