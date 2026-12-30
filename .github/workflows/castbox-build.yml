@@ -1,4 +1,4 @@
-name: Build Castbox (Windows, Android, Linux, macOS)
+name: Build Dekmir (Windows, Android, Linux, macOS)
 
 on:
   push:
@@ -19,5 +19,5 @@ jobs:
     secrets: inherit
     with:
       upload-artifact: true
-      upload-tag: "castbox-v1.9.5"
+      upload-tag: "dekmir-v2.0.0"
       publish-update-metadata: false
