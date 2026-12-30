@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Dekmir</string>
+    <string name="accessibility_service_description">Разрешить другим устройствам управлять телефоном с помощью виртуальных касаний во время демонстрации экрана Dekmir</string>
+    <string name="foreground_service_special_use_subtype">Поддерживает доступность хоста удалённого рабочего стола Dekmir для авторизованных подключений и уведомлений без запуска захвата экрана до подтверждения пользователя.</string>
+</resources>

@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "Dekmir";
+"CFBundleName" = "Dekmir";
+"NSCameraUsageDescription" = "Dekmir құрылғыға қосылу үшін QR-кодтарды сканерлеу мақсатында камераны пайдаланады.";
+"NSMicrophoneUsageDescription" = "Dekmir қашықтағы сеанс кезінде дыбыс жіберу үшін микрофонды пайдаланады.";
+"NSLocalNetworkUsageDescription" = "Dekmir жергілікті желідегі құрылғыларды тауып, тікелей қосылу үшін жергілікті желіге қол жеткізуді қажет етеді.";
+"NSPhotoLibraryAddUsageDescription" = "Dekmir қабылданған файлдар мен скриншоттарды фотогалереяға сақтау үшін рұқсат сұрайды.";

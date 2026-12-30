@@ -27,8 +27,8 @@ import (
 )
 
 const (
-	defaultControlURL = "https://mesh-castbox.nrty.dev"
-	defaultAPIBase    = "https://castbox.nrty.dev"
+	defaultControlURL = "https://mesh.dekmir.com"
+	defaultAPIBase    = "https://dekmir.com"
 	castboxDirectPort = 21118
 )
 
@@ -472,7 +472,7 @@ func main() {
 		}
 	}
 
-	// Auto-detect Castbox ID and keep it registered in castbox.nrty.dev/api/mesh/register
+	// Auto-detect Dekmir ID and keep it registered in dekmir.com/api/mesh/register
 	var idMu sync.RWMutex
 	currentCastboxID := strings.TrimSpace(*castboxIDFlag)
 	var activeControl atomic.Value

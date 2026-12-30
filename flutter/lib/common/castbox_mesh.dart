@@ -7,12 +7,12 @@ import 'package:flutter_hbb/models/platform_model.dart';
 
 /// Castbox Mesh P2P helper (userspace WireGuard via local castbox-mesh agent).
 /// - Auto-starts bundled castbox-mesh sidecar on desktop if not already running.
-/// - Registers local Castbox 9-digit ID -> Headscale 100.64.x.y IP on castbox.nrty.dev.
+/// - Registers local Dekmir 9-digit ID -> Headscale 100.64.x.y IP on dekmir.com.
 /// - Transparently resolves target 9-digit IDs into local P2P tunnel addresses (127.0.0.1:<port>)
 ///   with instant fallback to standard relay if mesh is unavailable.
 class CastboxMesh {
   static const String _localApi = 'http://127.0.0.1:21120';
-  static const String _remoteApi = 'https://castbox.nrty.dev';
+  static const String _remoteApi = 'https://dekmir.com';
 
   static bool _started = false;
 
@@ -92,10 +92,12 @@ class CastboxMesh {
     final candidates = Platform.isWindows
         ? <String>[
             '$exeDir\\castbox-mesh.exe',
+            'C:\\ProgramData\\Dekmir\\castbox-mesh.exe',
             'C:\\ProgramData\\Castbox\\castbox-mesh.exe',
           ]
         : <String>[
             '$exeDir/castbox-mesh',
+            '/usr/lib/dekmir/castbox-mesh',
             '/usr/lib/castbox/castbox-mesh',
             '/usr/local/bin/castbox-mesh',
           ];
@@ -131,7 +133,7 @@ class CastboxMesh {
       final myId = (await bind.mainGetMyId()).replaceAll(' ', '').trim();
       if (myId.isEmpty) return;
 
-      // 3. Register Castbox ID -> mesh_ip on castbox.nrty.dev
+      // 3. Register Dekmir ID -> mesh_ip on dekmir.com
       final regReq = await client.postUrl(Uri.parse('$_remoteApi/api/mesh/register'));
       regReq.headers.contentType = ContentType.json;
       regReq.write(jsonEncode({

@@ -220,7 +220,7 @@ class HomePageState extends State<HomePage> {
         const CastboxBrandEmblem(size: 30),
         const SizedBox(width: 9),
         Text(
-          'CASTBOX',
+          'DEKMIR',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w900,

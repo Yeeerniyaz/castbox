@@ -341,19 +341,19 @@ def generate_control_file(version):
     control_file_path = "../res/DEBIAN/control"
     system2('/bin/rm -rf %s' % control_file_path)
 
-    content = """Package: castbox
+    content = """Package: dekmir
 Section: net
 Priority: optional
 Version: %s
 Architecture: %s
 Maintainer: Yerniyaz Talgatuly <yeeerniyaz@gmail.com>
-Homepage: https://castbox.nrty.dev
+Homepage: https://dekmir.com
 Depends: libgtk-3-0t64 | libgtk-3-0, libxcb-randr0, libxdo3 | libxdo4, libxfixes3, libxcb-shape0, libxcb-xfixes0, libasound2t64 | libasound2, libsystemd0, curl, libva2, libva-drm2, libva-x11-2, libgstreamer-plugins-base1.0-0, gstreamer1.0-pipewire%s
 Recommends: libayatana-appindicator3-1, libdrm2 (>= 2.4.101), libegl1, libgles2
-Conflicts: rustdesk, rustdesk-unattended-wayland
-Replaces: rustdesk, rustdesk-unattended-wayland
+Conflicts: rustdesk, rustdesk-unattended-wayland, castbox
+Replaces: rustdesk, rustdesk-unattended-wayland, castbox
 Provides: rustdesk
-Description: Castbox Remote Desktop.
+Description: Dekmir — Remote Desktop.
 
 """ % (version, get_deb_arch(), get_deb_extra_depends())
     file = open(control_file_path, "w")
@@ -672,14 +672,14 @@ def build_flutter_deb(version, features):
     system2('rm tmpdeb/usr/bin/rustdesk || true')
     system2(
         f'cp -r {flutter_build_dir}/* tmpdeb/usr/share/rustdesk/')
-    system2('mkdir -p tmpdeb/usr/share/doc/castbox')
-    system2('cp ../LICENCE tmpdeb/usr/share/doc/castbox/LICENCE')
+    system2('mkdir -p tmpdeb/usr/share/doc/dekmir')
+    system2('cp ../LICENCE tmpdeb/usr/share/doc/dekmir/LICENCE')
     system2('cp ../LICENCE tmpdeb/usr/share/rustdesk/LICENCE')
     if os.path.exists('../NOTICE'):
-        system2('cp ../NOTICE tmpdeb/usr/share/doc/castbox/NOTICE')
+        system2('cp ../NOTICE tmpdeb/usr/share/doc/dekmir/NOTICE')
         system2('cp ../NOTICE tmpdeb/usr/share/rustdesk/NOTICE')
     system2(
-        'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/castbox.service')
+        'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/dekmir.service')
     system2(
         'cp ../res/128x128@2x.png tmpdeb/usr/share/icons/hicolor/256x256/apps/rustdesk.png')
     system2(
@@ -781,7 +781,7 @@ def build_deb_from_folder(version, binary_folder):
     system2(
         f'cp -r ../{binary_folder}/* tmpdeb/usr/share/rustdesk/')
     system2(
-        'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/castbox.service')
+        'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/dekmir.service')
     system2(
         'cp ../res/128x128@2x.png tmpdeb/usr/share/icons/hicolor/256x256/apps/rustdesk.png')
     system2(

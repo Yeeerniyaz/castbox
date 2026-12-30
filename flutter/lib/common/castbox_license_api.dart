@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Клиент API лицензий Castbox. Источник истины — сервер; локальный кэш не используется.
+/// Клиент API лицензий Dekmir. Источник истины — сервер; локальный кэш не используется.
 class CastboxLicenseApi {
-  static const String base = 'https://castbox.nrty.dev';
+  static const String base = 'https://dekmir.com';
   static const Duration _timeout = Duration(seconds: 12);
 
   static Future<CbxResult> _get(String path, [Map<String, String>? q]) async {

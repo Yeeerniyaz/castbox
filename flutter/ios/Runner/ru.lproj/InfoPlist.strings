@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Dekmir";
+"CFBundleName" = "Dekmir";
+"NSCameraUsageDescription" = "Dekmir использует камеру для сканирования QR-кодов при подключении устройств.";
+"NSMicrophoneUsageDescription" = "Dekmir использует микрофон для передачи звука во время удалённого сеанса.";
+"NSLocalNetworkUsageDescription" = "Dekmir требуется доступ к локальной сети для обнаружения устройств и прямого подключения.";

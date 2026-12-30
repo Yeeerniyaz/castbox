@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -47,8 +48,8 @@ class CastboxOta {
   CastboxOta._();
   static final CastboxOta instance = CastboxOta._();
 
-  static const String manifestUrl = 'https://castbox.nrty.dev/api/version/latest';
-  static const String defaultFallbackUrl = 'https://castbox.nrty.dev/#download';
+  static const String manifestUrl = 'https://dekmir.com/api/version/latest';
+  static const String defaultFallbackUrl = 'https://dekmir.com/#download';
   static const MethodChannel _androidChannel = MethodChannel('mChannel');
 
   final Rxn<OtaReleaseInfo> availableUpdate = Rxn<OtaReleaseInfo>();
@@ -159,7 +160,7 @@ class CastboxOta {
     _activeClient?.close();
     _activeClient = null;
     isDownloading.value = false;
-    statusText.value = 'Загрузка отменена';
+    statusText.value = translate('dekmir_download_cancelled');
   }
 
   Future<String> _computeFileSha256(File file) async {
@@ -192,7 +193,7 @@ class CastboxOta {
           final status = statusText.value;
 
           return AlertDialog(
-            title: Text('Обновление Castbox ${info.version}'),
+            title: Text('${translate('dekmir_update')} Dekmir ${info.version}'),
             content: SizedBox(
               width: 380,
               child: Column(
@@ -234,7 +235,7 @@ class CastboxOta {
                     cancelDownload();
                     Navigator.of(dialogCtx).pop();
                   },
-                  child: const Text('Отмена'),
+                  child: Text(translate('Cancel')),
                 )
               else ...[
                 if (err.isNotEmpty) ...[
@@ -242,21 +243,21 @@ class CastboxOta {
                     onPressed: () async {
                       await launchUrl(Uri.parse(info.fallbackUrl));
                     },
-                    child: const Text('Открыть сайт'),
+                    child: Text(translate('dekmir_open_website')),
                   ),
                   ElevatedButton(
                     onPressed: () => _runUpdateFlow(info),
-                    child: const Text('Повторить'),
+                    child: Text(translate('dekmir_retry')),
                   ),
                 ],
                 if (!completed && err.isEmpty)
                   ElevatedButton(
                     onPressed: () => _runUpdateFlow(info),
-                    child: const Text('Установить'),
+                    child: Text(translate('dekmir_install')),
                   ),
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Закрыть'),
+                  child: Text(translate('dekmir_close')),
                 ),
               ],
             ],
@@ -272,17 +273,17 @@ class CastboxOta {
     isCompleted.value = false;
     errorText.value = '';
     progress.value = 0.0;
-    statusText.value = 'Подготовка к загрузке...';
+    statusText.value = translate('dekmir_preparing_download');
 
     try {
       final tmpDir = await getTemporaryDirectory();
       final ext = _fileExt(info.platform);
-      final filePath = p.join(tmpDir.path, 'Castbox-${info.version}.$ext');
+      final filePath = p.join(tmpDir.path, 'Dekmir-${info.version}.$ext');
       final file = File(filePath);
 
       bool alreadyValid = false;
       if (await file.exists() && info.sha256.isNotEmpty) {
-        statusText.value = 'Проверка скачанного файла...';
+        statusText.value = translate('dekmir_checking_file');
         final existingHash = await _computeFileSha256(file);
         if (existingHash == info.sha256) {
           alreadyValid = true;
@@ -296,7 +297,7 @@ class CastboxOta {
 
       if (_cancelled) return;
 
-      statusText.value = 'Запуск установки...';
+      statusText.value = translate('dekmir_starting_install');
       await _installFile(info, file);
     } catch (e) {
       if (!_cancelled) {
@@ -389,7 +390,7 @@ class CastboxOta {
       );
       if (res == 'needs_permission') {
         statusText.value =
-            'Разрешите установку приложений из Castbox в открывшихся настройках, затем вернитесь и нажмите «Установить».';
+            'Разрешите установку приложений из Dekmir в открывшихся настройках, затем вернитесь и нажмите «Установить».';
         isCompleted.value = false;
       } else {
         statusText.value = 'Установщик Android запущен. Подтвердите обновление.';
@@ -417,7 +418,7 @@ class CastboxOta {
         );
         if (res.exitCode == 0) {
           statusText.value =
-              'Обновление Castbox ${info.version} установлено! Перезапустите приложение.';
+              'Обновление Dekmir ${info.version} установлено! Перезапустите приложение.';
           isCompleted.value = true;
           return;
         }
@@ -425,7 +426,7 @@ class CastboxOta {
       // Fallback: open .deb in system software center
       await Process.start('xdg-open', [file.path], mode: ProcessStartMode.detached);
       statusText.value =
-          'Пакет .deb открыт в системном установщике. Подтвердите установку и перезапустите Castbox.';
+          'Пакет .deb открыт в системном установщике. Подтвердите установку и перезапустите Dekmir.';
       isCompleted.value = true;
     }
   }

@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget implements PageShape {
   State<SettingsPage> createState() => _SettingsState();
 }
 
-const url = 'https://castbox.nrty.dev/';
+const url = 'https://dekmir.com/';
 
 enum KeepScreenOn {
   never,
@@ -582,7 +582,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(translate('Keep RustDesk background service')
-                        .replaceAll('RustDesk', 'CastBox')),
+                        .replaceAll('RustDesk', 'Dekmir')),
                     Text('* ${translate('Ignore Battery Optimizations')}',
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
@@ -1061,12 +1061,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           tiles: [
             SettingsTile(
                 onPressed: (context) async {
-                  await launchUrl(Uri.parse('https://castbox.nrty.dev'));
+                  await launchUrl(Uri.parse('https://dekmir.com'));
                 },
                 title: Text('${translate('Version')}: $version'),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('castbox.nrty.dev',
+                  child: Text('dekmir.com',
                       style: TextStyle(
                         decoration: TextDecoration.underline,
                       )),
@@ -1103,7 +1103,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
               leading: Icon(Icons.code),
             ),
             SettingsTile(
-              title: Text('CastBox Source Code (GitHub)'),
+              title: Text('Dekmir Source Code (GitHub)'),
               onPressed: (context) =>
                   launchUrlString('https://github.com/Yeeerniyaz/castbox'),
               leading: Icon(Icons.open_in_new),
@@ -1117,7 +1117,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>
-                  launchUrlString('https://castbox.nrty.dev/privacy'),
+                  launchUrlString('https://dekmir.com/privacy'),
               leading: Icon(Icons.privacy_tip),
             )
           ],
@@ -1173,9 +1173,38 @@ void showLanguageSettings(OverlayDialogManager dialogManager) async {
       }
 
       final isOptFixed = isOptionFixed(kCommConfKeyLang);
+      const quickLangs = [
+        ('kk', 'ҚАЗ'),
+        ('ru', 'РУС'),
+        ('en', 'ENG'),
+      ];
       return CustomAlertDialog(
         content: Column(
           children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: quickLangs.map((item) {
+                      final code = item.$1;
+                      final label = item.$2;
+                      final selected = lang == code;
+                      return ChoiceChip(
+                        label: Text(label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? Colors.white : null,
+                            )),
+                        selected: selected,
+                        selectedColor: MyTheme.accent,
+                        onSelected: isOptFixed ? null : (_) => setLang(code),
+                      );
+                    }).toList(),
+                  ),
+                ),
                 getRadio(Text(translate('Default')), defaultOptionLang, lang,
                     isOptFixed ? null : setLang),
                 Divider(color: MyTheme.border),
@@ -1226,16 +1255,16 @@ void showAbout(OverlayDialogManager dialogManager) {
   dialogManager.show((setState, close, context) {
     return CustomAlertDialog(
       title: Text(
-          translate('About RustDesk').replaceAll('RustDesk', 'CastBox')),
+          translate('About RustDesk').replaceAll('RustDesk', 'Dekmir')),
       content: Wrap(direction: Axis.vertical, spacing: 10, children: [
-        Text('CastBox v$version'),
+        Text('Dekmir v$version'),
         InkWell(
             onTap: () async {
-              await launchUrl(Uri.parse('https://castbox.nrty.dev'));
+              await launchUrl(Uri.parse('https://dekmir.com'));
             },
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
-              child: Text('castbox.nrty.dev',
+              child: Text('dekmir.com',
                   style: TextStyle(decoration: TextDecoration.underline)),
             )),
         InkWell(

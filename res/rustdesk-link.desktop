@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Castbox
+Name=Dekmir
 NoDisplay=true
 MimeType=x-scheme-handler/rustdesk;
 TryExec=rustdesk

@@ -39,7 +39,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   double get em => 13.0;
 
   void onUsePublicServerGuide() {
-    const url = "https://castbox.nrty.dev/#about";
+    const url = "https://dekmir.com/#about";
     canLaunchUrlString(url).then((can) {
       if (can) {
         launchUrlString(url);
@@ -79,7 +79,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
         label = translate("connecting_status");
       } else if (status == SvcStatus.ready) {
         dotColor = const Color(0xFF10B981);
-        label = 'Сеть Castbox активна';
+        label = 'Сеть Dekmir активна';
       } else {
         dotColor = const Color(0xFFEF4444);
         label = translate("not_ready_status");

@@ -27,7 +27,7 @@ mod id;
 mod it;
 mod ja;
 mod ko;
-mod kz;
+mod kk;
 mod lt;
 mod lv;
 mod nb;
@@ -83,7 +83,7 @@ pub const LANGS: &[(&str, &str)] = &[
     ("pl", "Polski"),
     ("ja", "日本語"),
     ("ko", "한국어"),
-    ("kz", "Қазақ"),
+    ("kk", "Қазақша"),
     ("uk", "Українська"),
     ("ur", "اردو"),
     ("fa", "فارسی"),
@@ -131,6 +131,9 @@ pub(crate) fn is_cjk_lang(lang_or_locale: &str) -> bool {
 fn resolve_lang(saved_lang: &str, locale: &str, cjk_fallback: bool) -> String {
     let locale = locale.to_lowercase();
     let mut lang = saved_lang.to_lowercase();
+    if lang == "kz" {
+        lang = "kk".to_owned();
+    }
     if cjk_fallback && is_cjk_lang(&lang) {
         return "en".to_owned();
     }
@@ -171,9 +174,9 @@ fn resolve_lang(saved_lang: &str, locale: &str, cjk_fallback: bool) -> String {
             .map(|x| x.split("_").next().unwrap_or_default())
             .unwrap_or_default()
             .to_owned();
-        // The Kazakh and Georgian tables are keyed by country code, not by language code.
-        if lang == "kk" {
-            lang = "kz".to_owned();
+        // The Georgian table is keyed by country code; Kazakh uses ISO 639-1 "kk".
+        if lang == "kz" {
+            lang = "kk".to_owned();
         } else if lang == "ka" {
             lang = "ge".to_owned();
         }
@@ -235,7 +238,7 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         "pl" => pl::T.deref(),
         "ja" => ja::T.deref(),
         "ko" => ko::T.deref(),
-        "kz" => kz::T.deref(),
+        "kk" | "kz" => kk::T.deref(),
         "uk" => uk::T.deref(),
         "fa" => fa::T.deref(),
         "fi" => fi::T.deref(),
@@ -388,8 +391,9 @@ mod test {
     fn test_resolve_lang_detects_kazakh_and_georgian_from_locale() {
         use super::resolve_lang as f;
 
-        assert_eq!(f("", "kk_KZ.UTF-8", false), "kz");
-        assert_eq!(f("", "kk-KZ", false), "kz");
+        assert_eq!(f("", "kk_KZ.UTF-8", false), "kk");
+        assert_eq!(f("", "kk-KZ", false), "kk");
+        assert_eq!(f("kz", "en-US", false), "kk");
         assert_eq!(f("", "ka_GE.UTF-8", false), "ge");
         assert_eq!(f("", "ka-GE", false), "ge");
     }

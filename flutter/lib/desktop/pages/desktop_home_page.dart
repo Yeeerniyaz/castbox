@@ -149,7 +149,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           const CastboxBrandEmblem(size: 30),
           const SizedBox(width: 10),
           Text(
-            'Castbox',
+            'Dekmir',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
@@ -177,7 +177,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     const CastboxAccessHeaderPill(compact: true),
                     const SizedBox(width: 8),
                     Tooltip(
-                      message: isDark ? 'Светлая тема' : 'Тёмная тема',
+                      message: isDark
+                          ? translate('dekmir_light_theme')
+                          : translate('dekmir_dark_theme'),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(999),
                         onTap: () {
@@ -299,7 +301,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Ваш Castbox ID',
+                          translate('dekmir_your_id'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -316,7 +318,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           final id = model.serverId.text.trim();
                           final pw = model.serverPasswd.text.trim();
                           final text = showOneTime && pw.isNotEmpty
-                              ? 'Castbox ID: $id\nКод доступа: $pw'
+                              ? 'Dekmir ID: $id\n${translate('dekmir_access_code')}: $pw'
                               : id;
                           Clipboard.setData(ClipboardData(text: text));
                           showToast(translate("Copied"));
@@ -331,13 +333,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(Icons.share_rounded,
+                            children: [
+                              const Icon(Icons.share_rounded,
                                   size: 12, color: MyTheme.accent),
-                              SizedBox(width: 4),
+                              const SizedBox(width: 4),
                               Text(
-                                'ID + код',
-                                style: TextStyle(
+                                translate('dekmir_id_and_code'),
+                                style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: MyTheme.accent,
@@ -441,7 +443,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Код:',
+                      translate('dekmir_code_short'),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -827,16 +829,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final castboxOta = CastboxOta.instance.availableUpdate.value;
     final castboxOtaDismissed = CastboxOta.instance.dismissed.value;
     if (castboxOta != null && !castboxOtaDismissed && !isCardClosed) {
+      final avail = translate('dekmir_update_available')
+          .replaceFirst('{}', castboxOta.version);
       final subtitle = castboxOta.changelog.isNotEmpty
-          ? 'Доступна новая версия Castbox ${castboxOta.version}: ${castboxOta.changelog}'
-          : 'Доступна новая версия Castbox ${castboxOta.version}.';
+          ? '$avail: ${castboxOta.changelog}'
+          : '$avail.';
       return buildInstallCard(
-        'Обновление',
+        translate('dekmir_update'),
         subtitle,
-        'Обновить',
+        translate('dekmir_update_btn'),
         () => CastboxOta.instance.startUpdate(context),
         closeButton: true,
-        help: 'Сайт',
+        help: translate('dekmir_website'),
         link: castboxOta.fallbackUrl,
       );
     }
@@ -858,7 +862,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://castbox.nrty.dev/#download');
+        final Uri url = Uri.parse('https://dekmir.com/#download');
         await launchUrl(url);
       };
       if (isToUpdate) {
@@ -962,21 +966,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
               help: 'Help',
               link: currentIsWayland
-                  ? 'https://castbox.nrty.dev/#x11-required'
-                  : 'https://castbox.nrty.dev/#login-screen'));
+                  ? 'https://dekmir.com/#x11-required'
+                  : 'https://dekmir.com/#login-screen'));
         }
       } else if (bind.mainCurrentIsWayland()) {
         LinuxCards.add(buildInstallCard(
             "Warning", "wayland_experiment_tip", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://castbox.nrty.dev/#x11-required'));
+            link: 'https://dekmir.com/#x11-required'));
       } else if (bind.mainIsLoginWayland()) {
         LinuxCards.add(buildInstallCard("Warning",
             "Login screen using Wayland is not supported", "", () async {},
             marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
             help: 'Help',
-            link: 'https://castbox.nrty.dev/#login-screen'));
+            link: 'https://dekmir.com/#login-screen'));
       }
       if (LinuxCards.isNotEmpty) {
         return Column(

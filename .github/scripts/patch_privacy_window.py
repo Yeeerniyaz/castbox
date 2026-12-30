@@ -116,7 +116,7 @@ VOID OnPaintGdiPlus(HWND hwnd, HDC hdc)
     Gdiplus::Font footFont(&fontFamily, 12.0f * s, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
     Gdiplus::SolidBrush dimBrush(Gdiplus::Color(255, 100, 116, 139));
     graphics.DrawString(
-        L"castbox.nrty.dev",
+        L"dekmir.com",
         -1, &footFont,
         Gdiplus::RectF(cardX + 20.0f, cardY + 260.0f * s, cardW - 40.0f, 22.0f * s),
         &fmt, &dimBrush);
@@ -125,7 +125,7 @@ VOID OnPaintGdiPlus(HWND hwnd, HDC hdc)
 '''
     out = src[:i0] + replacement + src[i1:]
     open(path, "w", encoding="utf-8-sig").write(out)
-    print("Patched Castbox Privacy Window:", path)
+    print("Patched Dekmir Privacy Window:", path)
 
 
 if __name__ == "__main__":

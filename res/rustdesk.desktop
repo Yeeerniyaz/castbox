@@ -1,8 +1,12 @@
 [Desktop Entry]
-Name=Castbox
-GenericName=Castbox Remote Desktop
+Name=Dekmir
+GenericName=Dekmir — Remote Desktop
+GenericName[kk]=Dekmir — қашықтағы жұмыс үстелі
+GenericName[ru]=Dekmir — удалённый рабочий стол
 Comment=Remote Desktop
-Exec=castbox %u
+Comment[kk]=Қашықтағы жұмыс үстелі
+Comment[ru]=Удалённый рабочий стол
+Exec=dekmir %u
 Icon=rustdesk
 Terminal=false
 Type=Application
@@ -10,10 +14,12 @@ StartupNotify=true
 Categories=Network;RemoteAccess;GTK;
 Keywords=internet;linux;dart;rust;remote-control;p2p;teamviewer;rust-lang;rdp;remote-desktop;vnc;
 Actions=new-window;
-StartupWMClass=castbox
+StartupWMClass=dekmir
 
 X-Desktop-File-Install-Version=0.23
 
 [Desktop Action new-window]
 Name=Open a New Window
-Exec=castbox %u
+Name[kk]=Жаңа терезе ашу
+Name[ru]=Открыть новое окно
+Exec=dekmir %u

@@ -54,7 +54,7 @@ const CONFIG_STORE_LOG_INTERVAL: Duration = Duration::from_secs(30);
 
 #[cfg(target_os = "macos")]
 lazy_static::lazy_static! {
-    pub static ref ORG: RwLock<String> = RwLock::new("com.castbox".to_owned());
+    pub static ref ORG: RwLock<String> = RwLock::new("com.dekmir".to_owned());
 }
 
 type Size = (i32, i32, i32, i32);
@@ -66,9 +66,9 @@ lazy_static::lazy_static! {
     static ref LOCAL_CONFIG: RwLock<LocalConfig> = RwLock::new(LocalConfig::load());
     static ref STATUS: RwLock<Status> = RwLock::new(Status::load());
     static ref ONLINE: Mutex<HashMap<String, i64>> = Default::default();
-    pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("relay.nrty.dev".to_owned());
+    pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("relay.dekmir.com".to_owned());
     pub static ref EXE_RENDEZVOUS_SERVER: RwLock<String> = Default::default();
-    pub static ref APP_NAME: RwLock<String> = RwLock::new("Castbox".to_owned());
+    pub static ref APP_NAME: RwLock<String> = RwLock::new("Dekmir".to_owned());
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
     static ref USER_DEFAULT_CONFIG: RwLock<(UserDefaultConfig, Instant)> = RwLock::new((UserDefaultConfig::load(), Instant::now()));
     pub static ref NEW_STORED_PEER_CONFIG: Mutex<HashSet<String>> = Default::default();
@@ -96,8 +96,8 @@ lazy_static::lazy_static! {
     pub static ref APP_HOME_DIR: RwLock<String> = Default::default();
 }
 
-pub const LINK_DOCS_HOME: &str = "https://castbox.nrty.dev/#docs";
-pub const LINK_DOCS_X11_REQUIRED: &str = "https://castbox.nrty.dev/#x11-required";
+pub const LINK_DOCS_HOME: &str = "https://dekmir.com/#docs";
+pub const LINK_DOCS_X11_REQUIRED: &str = "https://dekmir.com/#x11-required";
 
 lazy_static::lazy_static! {
     pub static ref HELPER_URL: HashMap<&'static str, &'static str> = HashMap::from([
@@ -113,8 +113,8 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["relay.nrty.dev"];
-pub const RS_PUB_KEY: &str = "iloXtqT5jHrRhI64vEz3UKJB8rI6ADjWafAS5kWE0h4=";
+pub const RENDEZVOUS_SERVERS: &[&str] = &["relay.dekmir.com"];
+pub const RS_PUB_KEY: &str = "LvGqfhz5CdzNxbdMj6K+kKq0lMtDSVyXebnb5sAnHzw=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;

@@ -712,7 +712,7 @@ List<Locale> supportedLocales = const [
   Locale('da'),
   Locale('eo'),
   Locale('tr'),
-  Locale('kz'),
+  Locale('kk'),
   Locale('es'),
   Locale('nl'),
   Locale('nb'),
@@ -2654,7 +2654,7 @@ bool showBlockedMessageIfPresent(
   final parts = rawPayload.split('\n---CBX---\n');
   final title = parts.isNotEmpty && parts[0].trim().isNotEmpty
       ? parts[0].trim()
-      : 'Castbox — Доступ ограничен';
+      : 'Dekmir — Доступ ограничен';
   final msg = parts.length > 1 ? parts[1].trim() : rawPayload.trim();
   msgBox(sessionId, 'custom-nocancel-nook-hasclose', title, msg, '',
       dialogManager);

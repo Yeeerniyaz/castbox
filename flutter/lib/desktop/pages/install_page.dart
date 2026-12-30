@@ -233,9 +233,9 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                           InkWell(
                             hoverColor: Colors.transparent,
                             onTap: () => launchUrlString(
-                                'https://castbox.nrty.dev/privacy'),
+                                'https://dekmir.com/privacy'),
                             child: Tooltip(
-                              message: 'https://castbox.nrty.dev/privacy',
+                              message: 'https://dekmir.com/privacy',
                               child: Row(children: [
                                 Icon(Icons.launch_outlined, size: 16)
                                     .marginOnly(right: 5),

@@ -95,7 +95,7 @@ class CastboxAccessController extends GetxController {
     appUpdate.value = {
       'latest_version': latest,
       'min_version': minVer,
-      'download_url': url.isNotEmpty ? url : 'https://castbox.nrty.dev/#download',
+      'download_url': url.isNotEmpty ? url : 'https://dekmir.com/#download',
       'changelog': changelog,
     };
     _maybeShowForcedUpdateDialog();
@@ -104,7 +104,7 @@ class CastboxAccessController extends GetxController {
   String get latestVersion => (appUpdate['latest_version'] ?? '').toString().trim();
   String get minVersion => (appUpdate['min_version'] ?? '').toString().trim();
   String get downloadUrl =>
-      (appUpdate['download_url'] ?? 'https://castbox.nrty.dev/#download').toString().trim();
+      (appUpdate['download_url'] ?? 'https://dekmir.com/#download').toString().trim();
   String get changelog => (appUpdate['changelog'] ?? '').toString().trim();
 
   bool get isForceUpdateRequired {
@@ -141,10 +141,10 @@ class CastboxAccessController extends GetxController {
               children: [
                 Icon(Icons.system_update_rounded, color: MyTheme.accent),
                 const SizedBox(width: 9),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Требуется обновление CastBox',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    translate('dekmir_update_required'),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                 ),
               ],
@@ -178,7 +178,7 @@ class CastboxAccessController extends GetxController {
                   }
                 },
                 icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text('Скачать обновление'),
+                label: Text(translate('dekmir_download_update')),
               ),
             ],
           ),
@@ -321,7 +321,8 @@ class CastboxUpdateBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Доступна версия $latest',
+                      translate('dekmir_update_available')
+                          .replaceFirst('{}', latest),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -359,9 +360,9 @@ class CastboxUpdateBanner extends StatelessWidget {
                     launchUrlString(url, mode: LaunchMode.externalApplication);
                   }
                 },
-                child: const Text(
-                  'Обновить',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                child: Text(
+                  translate('dekmir_update_btn'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
               InkWell(
@@ -415,34 +416,38 @@ class CastboxAccessBanner extends StatelessWidget {
       if (isMobileDev) {
         tint = const Color(0xFF059669);
         icon = Icons.smartphone_rounded;
-        headline = 'Смартфон · без ограничений';
-        subtitle = 'Подключение к активным ПК';
+        headline = translate('dekmir_smartphone_unlimited');
+        subtitle = translate('dekmir_connect_active_pc');
       } else if (banned) {
         tint = const Color(0xFFDC2626);
         icon = Icons.lock_clock_rounded;
         headline = blockKind == 'manual_ban'
-            ? 'Доступ ограничен'
-            : 'Пробный период истёк';
-        subtitle = 'Нажмите для продления';
+            ? translate('dekmir_access_restricted')
+            : translate('dekmir_trial_expired');
+        subtitle = translate('dekmir_tap_to_extend');
       } else if (mode == 'unlimited') {
         tint = const Color(0xFF059669);
         icon = Icons.verified_rounded;
-        headline = 'Услуга: Безлимит ∞';
-        subtitle = 'Срок действия не ограничен';
+        headline = translate('dekmir_unlimited_plan');
+        subtitle = translate('dekmir_no_expiry');
       } else if (mode == 'trial' || mode == 'paid') {
         tint = MyTheme.accent;
         icon = Icons.schedule_rounded;
         final leftStr = remSec != null ? ctrl.formatRemainingRu(remSec) : '';
-        final prefix = mode == 'trial' ? 'Пробный' : 'Доступ';
+        final prefix = mode == 'trial'
+            ? translate('dekmir_trial_prefix')
+            : translate('dekmir_access_prefix');
         headline = leftStr.isNotEmpty
             ? '$prefix: $leftStr'
-            : '$prefix активен';
-        subtitle = untilLocal.isNotEmpty ? 'До $untilLocal' : 'Активно';
+            : '$prefix · ${translate('dekmir_active')}';
+        subtitle = untilLocal.isNotEmpty
+            ? translate('dekmir_until_date').replaceFirst('{}', untilLocal)
+            : translate('dekmir_active');
       } else {
         tint = MyTheme.accent;
         icon = Icons.verified_user_outlined;
-        headline = 'Статус услуги Castbox';
-        subtitle = 'Нажмите для проверки';
+        headline = translate('dekmir_service_status');
+        subtitle = translate('dekmir_tap_to_check');
       }
 
       return Column(
@@ -536,10 +541,10 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
         children: [
           Icon(Icons.verified_user_rounded, color: MyTheme.accent, size: 22),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Доступ к услуге Castbox',
-              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+              translate('dekmir_access_title'),
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
             ),
           ),
           Obx(() {
@@ -739,7 +744,7 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (id.isNotEmpty)
-                          compactCopyRow('Castbox ID', formatID(id)),
+                          compactCopyRow('Dekmir ID', formatID(id)),
                         if (id.isNotEmpty && hwid.isNotEmpty)
                           Divider(
                             height: 10,
@@ -1340,7 +1345,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: const Text('Тарифы'),
             onPressed: () => launchUrlString(
-              'https://castbox.nrty.dev/#pricing',
+              'https://dekmir.com/#pricing',
               mode: LaunchMode.externalApplication,
             ),
           ),
@@ -1397,7 +1402,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
           icon: const Icon(Icons.open_in_new_rounded, size: 15),
           label: const Text('Тарифы'),
           onPressed: () => launchUrlString(
-            'https://castbox.nrty.dev/#pricing',
+            'https://dekmir.com/#pricing',
             mode: LaunchMode.externalApplication,
           ),
         ),
@@ -1419,9 +1424,9 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
 
 String _cbxDeviceName() {
   try {
-    return 'Castbox ${isAndroid ? 'Android' : isWindows ? 'Windows' : 'Linux'}';
+    return 'Dekmir ${isAndroid ? 'Android' : isWindows ? 'Windows' : 'Linux'}';
   } catch (_) {
-    return 'Castbox';
+    return 'Dekmir';
   }
 }
 
@@ -1561,7 +1566,7 @@ class _CastboxPairPhoneDesktopDialogState
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        'Откройте Castbox на телефоне → «Привязать к ПК» и введите код или отсканируйте QR:',
+                        'Откройте Dekmir на телефоне → «Привязать к ПК» и введите код или отсканируйте QR:',
                         style: TextStyle(fontSize: 12),
                       ),
                       const SizedBox(height: 12),
@@ -1844,7 +1849,7 @@ Future<void> showCastboxActivationDialog(
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Введите лицензионный ключ CastBox',
+                            'Введите лицензионный ключ Dekmir',
                             style: TextStyle(fontSize: 12.5, color: mutedColor),
                           ),
                         ],

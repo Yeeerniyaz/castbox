@@ -90,12 +90,13 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Castbox" "\0"
-            VALUE "FileDescription", "Castbox Remote Desktop" "\0"
+            VALUE "FileDescription", "Dekmir — Remote Desktop" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "Castbox" "\0"
+            VALUE "InternalName", "Dekmir" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 Castbox." "\0"
+            // NOTE: CMakeLists.txt builds rustdesk.exe; win_builder/build_windows.ps1 & .github/workflows/flutter-build.yml currently rename it to Castbox.exe. Update to "dekmir.exe" when build scripts rename target.
             VALUE "OriginalFilename", "Castbox.exe" "\0"
-            VALUE "ProductName", "Castbox" "\0"
+            VALUE "ProductName", "Dekmir" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

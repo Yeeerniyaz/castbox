@@ -12,18 +12,18 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const CHECK_ENDPOINTS: &[&str] = &[
-    "https://castbox.nrty.dev/api/device/check",
-    "http://relay.nrty.dev:21114/api/device/check",
+    "https://dekmir.com/api/device/check",
+    "http://relay.dekmir.com:21114/api/device/check",
 ];
 
 const TARGET_CHECK_ENDPOINTS: &[&str] = &[
-    "https://castbox.nrty.dev/api/device/check_target",
-    "http://relay.nrty.dev:21114/api/device/check_target",
+    "https://dekmir.com/api/device/check_target",
+    "http://relay.dekmir.com:21114/api/device/check_target",
 ];
 
 const SESSION_CLOSE_ENDPOINTS: &[&str] = &[
-    "https://castbox.nrty.dev/api/device/session_close",
-    "http://relay.nrty.dev:21114/api/device/session_close",
+    "https://dekmir.com/api/device/session_close",
+    "http://relay.dekmir.com:21114/api/device/session_close",
 ];
 
 fn is_loopback_target_addr(target_id: &str) -> bool {
@@ -122,7 +122,7 @@ fn enrich_and_store_access_status(val: &Value) {
     obj.entry("contact_whatsapp")
         .or_insert_with(|| json!("https://wa.me/77066066323"));
     obj.entry("contact_site")
-        .or_insert_with(|| json!("https://castbox.nrty.dev"));
+        .or_insert_with(|| json!("https://dekmir.com"));
     if let Ok(mut guard) = LAST_ACCESS_STATUS.lock() {
         *guard = Some(Value::Object(obj));
     }
@@ -158,7 +158,7 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
                 "contact_telegram": "@yeeeerniyaz",
                 "contact_phone": "+7 706 606 63 23",
                 "contact_whatsapp": "https://wa.me/77066066323",
-                "contact_site": "https://castbox.nrty.dev"
+                "contact_site": "https://dekmir.com"
             });
             return fallback.to_string();
         }
@@ -173,7 +173,7 @@ pub fn get_access_status_json(force_refresh: bool) -> String {
         "contact_telegram": "@yeeeerniyaz",
         "contact_phone": "+7 706 606 63 23",
         "contact_whatsapp": "https://wa.me/77066066323",
-        "contact_site": "https://castbox.nrty.dev"
+        "contact_site": "https://dekmir.com"
     })
     .to_string()
 }
@@ -723,6 +723,37 @@ fn show_dialog_linux(title: &str, msg: &str, is_error: bool) {
         .status();
 }
 
+fn tr_hwid(key: &str) -> String {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        crate::lang::translate(key.to_owned())
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        crate::lang::translate_locale(key.to_owned(), "")
+    }
+}
+
+fn current_app_lang() -> String {
+    let saved = hbb_common::config::LocalConfig::get_option("lang")
+        .trim()
+        .to_lowercase();
+    if !saved.is_empty() {
+        return if saved == "kz" { "kk".to_owned() } else { saved };
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let loc = sys_locale::get_locale().unwrap_or_default().to_lowercase();
+        if loc.starts_with("kk") || loc.starts_with("kz") {
+            return "kk".to_owned();
+        }
+        if loc.starts_with("en") {
+            return "en".to_owned();
+        }
+    }
+    "ru".to_owned()
+}
+
 fn build_ban_title_and_msg(
     reason: &str,
     banned_until: Option<&str>,
@@ -731,20 +762,27 @@ fn build_ban_title_and_msg(
     dialog_message: Option<&str>,
 ) -> (String, String) {
     let hw = get_hardware_info();
+    let default_title = tr_hwid("dekmir_ban_title");
     let title = dialog_title
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or("Castbox — Доступ заблокирован")
-        .to_string();
+        .map(|s| s.to_string())
+        .unwrap_or(default_title);
 
     let fallback_msg = {
         let duration_line = if permanent || banned_until.is_none() {
-            "Срок: Навсегда (до снятия администратором)".to_string()
+            tr_hwid("dekmir_ban_duration_forever")
         } else {
-            format!("Срок: до {}", banned_until.unwrap_or_default())
+            tr_hwid("dekmir_ban_duration_until").replace("{}", banned_until.unwrap_or_default())
         };
         format!(
-            "Доступ Castbox к исходящим подключениям на этом ПК ограничен.\n\nПричина: {}\n{}\n\nДля продления или связи:\nTelegram: @yeeeerniyaz\nТелефон / WhatsApp: +7 706 606 63 23\nСайт: https://castbox.nrty.dev\n\nКод ПК (HWID): {}",
-            reason, duration_line, hw.hwid
+            "{}\n\n{}: {}\n{}\n\n{}:\nTelegram: @yeeeerniyaz\nWhatsApp: +7 706 606 63 23\nhttps://dekmir.com\n\n{}: {}",
+            tr_hwid("dekmir_ban_body_prefix"),
+            tr_hwid("dekmir_ban_reason_label"),
+            reason,
+            duration_line,
+            tr_hwid("dekmir_ban_contact_header"),
+            tr_hwid("dekmir_ban_hwid_label"),
+            hw.hwid
         )
     };
     let msg = dialog_message
@@ -828,6 +866,7 @@ fn build_device_payload(launch: bool, target_id: Option<&str>) -> Value {
         "os": os_info,
         "platform": current_platform_name(),
         "version": crate::VERSION,
+        "lang": current_app_lang(),
         "launch": launch
     });
     if let Some(tid) = target_id {
@@ -885,11 +924,12 @@ pub fn check_and_enforce_on_startup() {
         if let Some(val) = server_result {
             let banned = val.get("banned").and_then(|v| v.as_bool()).unwrap_or(false);
             if banned {
+                let default_reason = tr_hwid("dekmir_ban_default_reason");
                 let reason = val
                     .get("reason")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("Доступ заблокирован администратором")
-                    .to_string();
+                    .map(|s| s.to_string())
+                    .unwrap_or(default_reason);
                 let until = val.get("banned_until").and_then(|v| v.as_str()).map(|s| s.to_string());
                 let permanent = val
                     .get("permanent")
@@ -945,16 +985,18 @@ pub fn check_outgoing_connection(target_id: &str) -> Result<(), String> {
         let allowed = val.get("allowed").and_then(|v| v.as_bool()).unwrap_or(true);
         if !allowed {
             let block_side = val.get("block_side").and_then(|v| v.as_str()).unwrap_or("");
+            let default_title = tr_hwid("dekmir_ban_restricted_title");
             let title = val
                 .get("dialog_title")
                 .and_then(|v| v.as_str())
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Castbox — Доступ ограничен")
-                .to_string();
+                .map(|s| s.to_string())
+                .unwrap_or(default_title);
+            let default_reason = tr_hwid("dekmir_ban_outgoing_reason");
             let reason = val
                 .get("reason")
                 .and_then(|v| v.as_str())
-                .unwrap_or("Доступ к подключению ограничен администратором");
+                .unwrap_or(&default_reason);
             let msg = val
                 .get("dialog_message")
                 .and_then(|v| v.as_str())
@@ -1015,11 +1057,12 @@ pub fn handle_heartbeat_ban_response(rsp: &HashMap<&str, Value>) {
     }
     match rsp.get("banned").and_then(|v| v.as_bool()) {
         Some(true) => {
+            let default_reason = tr_hwid("dekmir_ban_default_reason");
             let reason = rsp
                 .get("reason")
                 .and_then(|v| v.as_str())
-                .unwrap_or("Доступ заблокирован администратором")
-                .to_string();
+                .map(|s| s.to_string())
+                .unwrap_or(default_reason);
             let until = rsp.get("banned_until").and_then(|v| v.as_str()).map(|s| s.to_string());
             let permanent = rsp
                 .get("permanent")

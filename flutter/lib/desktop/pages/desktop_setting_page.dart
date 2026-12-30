@@ -903,18 +903,50 @@ class _GeneralState extends State<_General> {
         currentKey = defaultOptionLang;
       }
       final isOptFixed = isOptionFixed(kCommConfKeyLang);
-      return ComboBox(
-        keys: keys,
-        values: values,
-        initialKey: currentKey,
-        onChanged: (key) async {
-          await bind.mainSetLocalOption(key: kCommConfKeyLang, value: key);
-          if (isWeb) reloadCurrentWindow();
-          if (!isWeb) reloadAllWindows();
-          if (!isWeb) bind.mainChangeLanguage(lang: key);
-        },
-        enabled: !isOptFixed,
-      ).marginOnly(left: _kContentHMargin);
+      Future<void> applyLang(String key) async {
+        await bind.mainSetLocalOption(key: kCommConfKeyLang, value: key);
+        if (isWeb) reloadCurrentWindow();
+        if (!isWeb) reloadAllWindows();
+        if (!isWeb) bind.mainChangeLanguage(lang: key);
+      }
+
+      const quickLangs = [
+        ('kk', 'ҚАЗ'),
+        ('ru', 'РУС'),
+        ('en', 'ENG'),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: quickLangs.map((item) {
+              final code = item.$1;
+              final label = item.$2;
+              final selected = currentKey == code;
+              return ChoiceChip(
+                label: Text(label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : null,
+                    )),
+                selected: selected,
+                selectedColor: MyTheme.accent,
+                onSelected: isOptFixed ? null : (_) => applyLang(code),
+              );
+            }).toList(),
+          ).marginOnly(left: _kContentHMargin, bottom: 10),
+          ComboBox(
+            keys: keys,
+            values: values,
+            initialKey: currentKey,
+            onChanged: applyLang,
+            enabled: !isOptFixed,
+          ).marginOnly(left: _kContentHMargin),
+        ],
+      );
     });
   }
 
@@ -2590,7 +2622,7 @@ class _AboutState extends State<_About> {
       return SingleChildScrollView(
         controller: scrollController,
         child: _Card(
-            title: translate('About RustDesk').replaceAll('RustDesk', 'CastBox'),
+            title: translate('About RustDesk').replaceAll('RustDesk', 'Dekmir'),
             children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2610,8 +2642,8 @@ class _AboutState extends State<_About> {
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
-                  onTap: () => launchUrlString('https://castbox.nrty.dev'),
-                  child: const Text('castbox.nrty.dev', style: linkStyle)
+                  onTap: () => launchUrlString('https://dekmir.com'),
+                  child: const Text('dekmir.com', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () =>
@@ -2622,7 +2654,7 @@ class _AboutState extends State<_About> {
               InkWell(
                   onTap: () =>
                       launchUrlString('https://github.com/Yeeerniyaz/castbox'),
-                  child: const Text('CastBox Source Code (GitHub)',
+                  child: const Text('Dekmir Source Code (GitHub)',
                           style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
@@ -2630,12 +2662,10 @@ class _AboutState extends State<_About> {
                       'https://github.com/Yeeerniyaz/castbox/blob/main/LICENCE'),
                   child: const Text('License: GNU AGPL-3.0', style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
-              const SelectionArea(
-                  child: Text(
-                          'CastBox — независимый продукт на базе открытого проекта RustDesk, не связан с официальной командой RustDesk. Клиент бесплатен по GNU AGPL-3.0; тарифы оплачивают доступ к серверам CastBox и поддержку.')
-                      ),
+              SelectionArea(
+                  child: Text(translate('dekmir_about_legal'))),
               InkWell(
-                  onTap: () => launchUrlString('https://castbox.nrty.dev/privacy'),
+                  onTap: () => launchUrlString('https://dekmir.com/privacy'),
                   child: Text(translate('Privacy Statement'), style: linkStyle)
                       .marginSymmetric(vertical: 4.0)),
             ],

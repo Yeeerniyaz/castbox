@@ -1,12 +1,12 @@
 [Unit]
-Description=Castbox Remote Desktop
+Description=Dekmir — Remote Desktop
 Requires=network.target
 After=systemd-user-sessions.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/castbox --service
-ExecStop=/bin/sh -c '/usr/bin/pkill -f "castbox --" || true; /usr/bin/pkill -f "rustdesk --" || true'
+ExecStart=/usr/bin/dekmir --service
+ExecStop=/bin/sh -c '/usr/bin/pkill -f "dekmir --" || true; /usr/bin/pkill -f "castbox --" || true; /usr/bin/pkill -f "rustdesk --" || true'
 KillMode=mixed
 TimeoutStopSec=30
 User=root
