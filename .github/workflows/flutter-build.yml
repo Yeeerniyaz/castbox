@@ -413,11 +413,11 @@ jobs:
         shell: bash
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
-          mv ./rustdesk/rustdesk.exe ./rustdesk/Castbox.exe
+          mv ./rustdesk/rustdesk.exe ./rustdesk/Dekmir.exe
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Castbox.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Dekmir.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
@@ -438,7 +438,7 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
           pushd ./res/msi
-          python preprocess.py --arp --app-name Castbox --manufacturer Castbox -d ../../rustdesk
+          python preprocess.py --arp --app-name Dekmir --manufacturer Dekmir -d ../../rustdesk
           nuget restore msi.sln
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
@@ -446,22 +446,24 @@ jobs:
           mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
           sha256sum ../../SignOutput/rustdesk-*.msi
 
-      - name: Rename Windows binaries to Castbox
+      - name: Rename Windows binaries to Dekmir
         if: env.UPLOAD_ARTIFACT == 'true'
         shell: bash
         run: |
-          cp ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
-          python3 -c "import zipfile; z = zipfile.ZipFile('./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9); z.write('./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi', arcname='castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi'); z.close()"
+          cp ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe ./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          cp ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi ./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          python3 -c "import zipfile; z = zipfile.ZipFile('./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9); z.write('./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.msi', arcname='dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.msi'); z.close()"
           ls -lh ./SignOutput/
 
-      - name: Upload Castbox Windows Artifacts
+      - name: Upload Dekmir Windows Artifacts
         if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: castbox-${{ env.VERSION }}-windows-${{ matrix.job.arch }}
+          name: dekmir-${{ env.VERSION }}-windows-${{ matrix.job.arch }}
           path: |
-            ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip
-            ./SignOutput/castbox-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+            ./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}-msi.zip
+            ./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+            ./SignOutput/dekmir-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
 
       - name: Publish Windows Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
@@ -469,10 +471,11 @@ jobs:
         with:
           prerelease: false
           tag_name: ${{ env.TAG_NAME }}
-          name: "Castbox v${{ env.VERSION }}"
+          name: "Dekmir v${{ env.VERSION }}"
           files: |
-            ./SignOutput/castbox-*-msi.zip
-            ./SignOutput/castbox-*.msi
+            ./SignOutput/dekmir-*-msi.zip
+            ./SignOutput/dekmir-*.msi
+            ./SignOutput/dekmir-*.exe
 
 
   build-rustdesk-android:
