@@ -136,10 +136,11 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         bind.mainGetOptionSync(key: kOptionAllowAutoDisconnect));
     _autoDisconnectTimeout =
         bind.mainGetOptionSync(key: kOptionAutoDisconnectTimeout);
-    // CastBox: hide technical network/server/proxy/websocket settings on mobile.
-    _hideServer = true;
+    // Dekmir: show ID/Relay Server for On-Premise, keep proxy/websocket hidden on mobile.
+    _hideServer =
+        bind.mainGetBuildinOption(key: kOptionHideServerSetting) == 'Y';
     _hideProxy = true;
-    _hideNetwork = true;
+    _hideNetwork = false;
     _hideWebSocket = true;
     _enableTrustedDevices = mainGetBoolOptionSync(kOptionEnableTrustedDevices);
     _enableTcpPunch = mainGetLocalBoolOptionSync(kOptionEnableTcpPunch);
