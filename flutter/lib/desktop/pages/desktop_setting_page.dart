@@ -71,10 +71,8 @@ class DesktopSettingPage extends StatefulWidget {
         !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) != 'Y')
       SettingsTabKey.safety,
-    if (!bind.isDisableSettings() &&
-        bind.mainGetBuildinOption(key: kOptionHideServerSetting) != 'Y')
-      SettingsTabKey.network,
-    // Dekmir: hide Account (no-account mode) and Remote Printer tabs to keep settings simple.
+    // CastBox: hide Network (ID/Relay server, Proxy, WebSocket, Hole Punching),
+    // Account (no-account mode), and Remote Printer tabs to keep settings simple.
     if (!bind.isIncomingOnly()) SettingsTabKey.display,
     SettingsTabKey.about,
   ];
