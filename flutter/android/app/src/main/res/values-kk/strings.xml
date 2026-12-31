@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">Dekmir</string>
     <string name="accessibility_service_description">Dekmir экранды бөлісу орнатылған кезде басқа құрылғыларға телефоныңызды виртуалды түрту арқылы басқаруға рұқсат беру</string>
-    <string name="foreground_service_special_use_subtype">Dekmir қашықтағы жұмыс үстелі хостын авторизацияланған қосылымдар мен хабарландырулар үшін қолжетімді күйде ұстайды, пайдаланушы растамайынша экранды түсіруді бастамайды.</string>
 </resources>
