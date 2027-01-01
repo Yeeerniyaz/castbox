@@ -593,8 +593,8 @@ void showCastboxAccessDetailsDialog(BuildContext context) {
             badgeColor = const Color(0xFF059669);
           } else if (banned) {
             modeLabel = s['block_kind'] == 'manual_ban'
-                ? 'Исходящий доступ заблокирован'
-                : 'Пробный период / срок завершён';
+                ? 'Нет доступа · тариф не активен'
+                : 'Пробный период / срок тарифа завершён';
             badgeColor = const Color(0xFFDC2626);
           } else if (mode == 'unlimited') {
             modeLabel = 'Безлимитный доступ ∞';
@@ -982,7 +982,7 @@ String _cbxStatusRu(String s) {
     case 'expired':
       return 'Истекла';
     case 'banned':
-      return 'Заблокирован';
+      return 'Нет доступа';
     case 'free':
       return 'Нет подписки';
   }
@@ -1181,7 +1181,7 @@ class _CastboxSubscriptionCardState extends State<CastboxSubscriptionCard> {
             ? 'Телефон привязан к ПК'
             : (isActive
                 ? 'Подписка активна${planRu.isNotEmpty ? ' ($planRu)' : ''}'
-                : (status == 'banned' ? 'Доступ ограничен' : 'Нет активной подписки'));
+                : (status == 'banned' ? 'Нет доступа' : 'Нет активного тарифа'));
         final String subtitle = isPaired
             ? (shortPc.isNotEmpty
                 ? 'ПК: $shortPc · 1 сессия${lic?['expires_at'] != null ? ' · до ${_cbxDate(lic!['expires_at'])}' : ''}'
