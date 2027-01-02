@@ -15,12 +15,15 @@ if [ "$1" = configure ]; then
 	if [ "systemd" == "$INITSYS" ]; then
 		systemctl stop rustdesk >/dev/null 2>&1 || true
 		systemctl disable rustdesk >/dev/null 2>&1 || true
+		systemctl stop castbox >/dev/null 2>&1 || true
+		systemctl disable castbox >/dev/null 2>&1 || true
 		rm -f /etc/systemd/system/rustdesk.service /usr/lib/systemd/system/rustdesk.service /usr/lib/systemd/user/rustdesk.service >/dev/null 2>&1 || true
 		rm -f /etc/systemd/system/castbox.service /usr/lib/systemd/system/castbox.service >/dev/null 2>&1 || true
+		rm -f /etc/systemd/system/dekmir.service /usr/lib/systemd/system/dekmir.service >/dev/null 2>&1 || true
 		mkdir -p /usr/lib/systemd/system/
-		cp /usr/share/rustdesk/files/systemd/castbox.service /usr/lib/systemd/system/castbox.service
+		cp /usr/share/rustdesk/files/systemd/dekmir.service /usr/lib/systemd/system/dekmir.service
 		systemctl daemon-reload
-		systemctl enable castbox
-		systemctl start castbox
+		systemctl enable dekmir
+		systemctl start dekmir
 	fi
 fi
